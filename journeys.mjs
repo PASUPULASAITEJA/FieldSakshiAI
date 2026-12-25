@@ -1,0 +1,108 @@
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import assert from 'node:assert/strict'
+import {menus,slug,steps} from './src/model.js'
+const server=await preview({preview:{host:'127.0.0.1',port:4231,strictPort:true}})
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const p=await b.newPage({viewport:{width:1440,height:920}})
+ p.setDefaultTimeout(10000)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+ const btn=x=>p.getByRole('button',{name:x,exact:true}).first()
+ const click=x=>btn(x).click()
+ const field=x=>p.locator('[name="'+x+'"]').first()
+ const nav=async x=>{await p.locator('aside').getByTitle(x,{exact:true}).click();await p.waitForURL('**/#/'+slug(x))}
+ const role=async i=>{await p.getByLabel('Demo Mode',{exact:true}).selectOption(''+i);await p.waitForURL('**/#/'+slug(menus[i][0]))}
+ const download=async x=>{let [d]=await Promise.all([p.waitForEvent('download'),click(x)]);assert(!await d.failure())}
+ await p.goto('http://127.0.0.1:4231/')
+ await click('Explore Interactive Demo')
+ await click('Open demo task')
+ await p.locator('.focus button.alt').first().click()
+ await click(steps[0])
+ await click('Simulate speech')
+ await click('Stop')
+ for(let i=1;i<=5;i++)await click(steps[i])
+ await click('Evidence')
+ await p.locator('.tile').filter({hasText:'Measurement sheet'}).first().click()
+ await click('Next page');await click('Zoom in');await click('Previous page')
+ await p.getByLabel('Width (ft)',{exact:true}).fill('18')
+ await click('Confirm extracted value')
+ await click('Discrepancies')
+ await click('Correct value')
+ await field('Notes').fill('Sheet verified')
+ await p.locator('dialog form button').click()
+ await p.getByText(/Confirmed.*540/).first().waitFor()
+ console.log('document, comparison, correction OK')
+ await click('Evidence')
+ await p.getByRole('button',{name:/Add evidence/}).first().click()
+ await p.getByLabel('Evidence type').selectOption({label:'Text observation'})
+ await field('description').fill('Site note')
+ await field('value').fill('Access granted')
+ await click('Confirm upload')
+ await p.getByText('Site note',{exact:true}).first().waitFor()
+ await p.getByTitle('Simulate connectivity').click()
+ await click('Save draft & pause')
+ await nav('Offline Queue')
+ await click('Go online')
+ await p.getByLabel('Simulate outcome').selectOption('Conflict')
+ await click('Simulate sync')
+ await click('Resolve conflict')
+ await p.locator('dialog form button').click()
+ await click('Simulate sync')
+ await p.getByText(/Online.*Sync complete/).waitFor()
+ console.log('capture and sync conflict OK')
+ await role(4)
+ await nav('Task Templates')
+ for(const [k,v] of Object.entries({Name:'Safety walk',Description:'Record identifiers',Industry:'Utilities',Version:'1'}))await field(k).fill(v)
+ await click('Save')
+ await click('Publish authorised template')
+ await p.locator('dialog form button').click()
+ await nav('Checklist Builder')
+ await p.getByRole('combobox',{name:'Template',exact:true}).selectOption({label:'Safety walk'})
+ await field('Checkpoint').fill('Read asset ID')
+ await click('Add step')
+ await click('Preview worker experience')
+ await p.locator('dialog').getByText(/Read asset ID/).first().waitFor()
+ await click('Close')
+ await nav('Audit Logs')
+ await download('Export mock CSV')
+ console.log('publish, checklist, audit CSV OK')
+ await role(1)
+ await nav('Create Task')
+ for(const k of ['title','Industry','Description','Site','city','Checklist','Evidence','Instructions'])await field(k).fill('Utility '+k)
+ await field('due').fill('2027-02-20')
+ await field('Template').selectOption({label:'Safety walk'})
+ await click('Assign task')
+ await p.locator('main .grid3 button').filter({hasText:'Demo Mode'}).first().click()
+ await field('answer').fill('T-09')
+ await click('Confirm step')
+ await p.getByLabel(/I reviewed/).check()
+ await p.getByLabel(/Confirm the simulated/).check()
+ await click('Submit for review')
+ await p.locator('summary').filter({hasText:'Completion review'}).click(); await download('Download JSON')
+ await p.locator('main .grid3 button').filter({hasText:'Demo Mode'}).first().click()
+ await click('Close documentation')
+ await p.getByText('Documentation closed',{exact:false}).first().waitFor()
+ await role(3)
+ await download('Export mock CSV')
+ console.log('generic checklist submission, closure, report and analytics OK')
+ for(let r=0;r<5;r++){
+ await role(r)
+ for(const page of menus[r]){
+ await nav(page)
+ for(const w of [360,390,768,1024,1440,1920]){
+ await p.setViewportSize({width:w,height:850})
+ await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))errors.push('overflow '+page+' '+w)
+ }
+ }
+ console.log('widths role',r)
+ }
+ assert.deepEqual(errors,[])
+ console.log('OK')
+} finally{await b.close();server.httpServer.close()}
+
+
+
+

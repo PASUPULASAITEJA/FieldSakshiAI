@@ -1,0 +1,27 @@
+{
+  "name": "fieldsakshi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/vite/bin/vite.js",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "test": "node --test model.test.js domain.test.js",
+    "smoke": "node smoke.mjs",
+    "journeys": "node journeys.mjs",
+    "verify": "npm run build && npm test && npm run smoke && npm run journeys && node access.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-router-dom": "7.18.3",
+    "lucide-react": "1.59.0",
+    "recharts": "3.10.1",
+    "framer-motion": "13.4.4",
+    "vite": "5.4.21",
+    "tailwindcss": "3.4.19",
+    "react-is": "19.2.8"
+  },
+  "devDependencies": {
+    "playwright": "1.62.0"
+  }
+}
