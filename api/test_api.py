@@ -21,3 +21,18 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(post.call_args.kwargs["headers"]["Authorization"],"Bearer sample")
                 self.assertEqual(post.call_args.kwargs["json"],{"p":{"action":"load"}})
 
+
+    def test_assistant_scope(self):
+        client = TestClient(app)
+        auth = {"Authorization": "Bearer example"}
+        task = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'
+        body = {"task": task}
+        with patch.dict('os.environ', {'FIELDSAKSHI_MODEL': 'local-test'}), patch("httpx.AsyncClient.post") as post:
+            post.return_value = httpx.Response(200,json={"tasks":[]})
+            self.assertEqual(client.post('/api/assist',json=body,headers=auth).status_code,403)
+            self.assertEqual(post.call_count,1)
+            post.side_effect = [httpx.Response(200,json={"tasks":[{"id":task,"steps":["Reference"],"answers":{}}]}),
+                                httpx.Response(200,json={"response":"Missing reference"}, request=httpx.Request("POST","http://localhost"))]
+            result=client.post('/api/assist',json=body,headers=auth)
+            self.assertEqual(result.json(),{"suggestion":"Missing reference"})
+            self.assertNotIn('headers',post.call_args.kwargs)
