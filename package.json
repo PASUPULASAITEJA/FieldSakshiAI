@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node node_modules/vite/bin/vite.js",
-    "build": "node node_modules/vite/bin/vite.js build",
-    "test": "node --test model.test.js domain.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test model.test.js domain.test.js field.test.js",
     "smoke": "node smoke.mjs",
     "journeys": "node journeys.mjs",
-    "verify": "npm run build && npm test && npm run smoke && npm run journeys && node access.mjs"
+    "verify": "npm run build && npm test && npm run smoke && npm run journeys && node access.mjs && node field-browser.mjs"
   },
   "dependencies": {
     "react": "19.2.8",

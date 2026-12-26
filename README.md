@@ -2,9 +2,13 @@
 
 Every observation backed by evidence.
 
+## Worker assistant update
+
+See FIELD_ASSISTANT.md for the current feature review and implementation plan. Use Explore Demo → Field Worker → AI Field Assistant → FS-2027-0050 to test a custom assignment. Use synthetic input only. Checkpoint media and pending answers are stored locally in IndexedDB. Use Demo Lab → Reset demo data to clear the selected organisation’s device records.
+
 ## Open immediately
 
-For the standalone download, open FieldSakshi-Phase1-Complete.html in Chrome. For a Git checkout, use the development commands below. No network or API keys are needed for the snapshot. Only use fictional data. Local storage persists in the current browser. Use the same tab for every handoff. Reset demo data in Demo Lab to restore sample tasks for the current organisation.
+For the standalone download, open FieldSakshi-Assistant.html in Chrome. For a Git checkout, use the development commands below. No network or API keys are needed for the snapshot. Only use fictional data. Local storage persists in the current browser. Use the same tab for every handoff. Reset demo data in Demo Lab to restore sample tasks for the current organisation.
 
 ## Run the editable React project
 
@@ -34,6 +38,6 @@ Use npm test for the eight model checks. With Chrome installed, npm run verify b
 
 ## Storage and simulation limits
 
-Selected attachments can be previewed in memory. Metadata, fictional profile fields and observations stay in browser storage. Media previews expire on refresh. Clearing site data removes the local workspace. No passwords are saved. Speech, OCR, image verification, stress cases, AI decisions and networking are scripted. This system cannot certify safety or grant professional approvals.
+The general sample uploader uses in-memory previews. Configurable checkpoints can persist selected files and optional microphone recordings locally. Metadata, fictional profile fields and observations stay in browser storage. The general sample uploader loses previews on refresh. Clearing site data removes the local workspace. No passwords are saved. Speech recognition, OCR, image verification, stress cases, AI decisions and networking are scripted. This system cannot certify safety or grant professional approvals.
 
 See MODULE_STATUS.md for module coverage and actual test scope. APPLICATION_MAP.md lists navigation. ARCHITECTURE.md documents future data relationships. IMPLEMENTATION_PLAN.md identifies the Phase 1 boundary.

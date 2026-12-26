@@ -22,7 +22,7 @@ test('Scripted validation states, evidence history and report source links',()=>
  if(i===3||i===8)assert.equal(decision(t)[0],'BLOCK')
  if(i===6)assert.equal(decision(t)[0],'CLARIFY')
  if(i===10)assert.equal(decision(t)[0],'ESCALATE')
- t=advance(t,actors[i])
+ t=advance(t,actors[i],i===1?{transcript:'Length thirty feet undi, width twenty feet undi.'}:{})
  }
  assert.equal(decision(t)[0],'ALLOW')
  assert.equal(report(t).area,540);assert.equal(t.width,20);assert.equal(width(t),18)

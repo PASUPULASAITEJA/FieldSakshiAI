@@ -7,3 +7,7 @@ outputs/
 !.env.example
 *.log
 .DS_Store
+
+.deps/
+__pycache__/
+.venv/
