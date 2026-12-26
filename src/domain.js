@@ -26,8 +26,8 @@ export const rows = t => {
             add('PH-03', formats[0], 'Site identifier', t.Site || t.city);
     }
     if (t.Documents)
-        add('DOC-00', formats[1], t.Documents, t.Site, { doc: docs[2] });
-    t.files.forEach((x, j) => add('ATT-' + j, formats[6], x, 'Local metadata'));
+        add('DOC-00', formats[1], t.Documents, t.Site, { doc: docs[2],state:'Reference only',quality:'Unchecked' });
+    t.files.forEach((x, j) => add('ATT-' + j, formats[6], x, 'Local metadata',{state:'Reference only',quality:'Unchecked'}));
     return [...a, ...(t.attachments || [])].map(e => ({ ...e, ...t.edits?.[e.id] }));
 };
 export const width = t => +(t.corrected ?? t.edits?.['DOC-01']?.value ?? 18);

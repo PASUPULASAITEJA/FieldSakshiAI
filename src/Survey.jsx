@@ -1,3 +1,4 @@
+import {dimensions} from './field'
 import { width, rows, flags, decision } from './domain';
 import React, { useState as S, useEffect } from 'react';
 import { Mic, Camera, FileText, CheckCircle, ShieldCheck } from 'lucide-react';
@@ -8,8 +9,9 @@ export function Report({ t }) {
     const rows = [t.id + ' · ' + t.city, status(t.i) + ' · ' + t.title, t.worker + ' · Due ' + t.due, steps.slice(0, t.i).join(' → '), t.transcript || 'Sample observation', t.length + ' × ' + (t.i >= 7 ? width(t) : t.width) + ' = ' + t.area + ' ft²', files(t).join(', '), 'PH-01 rejected, PH-02 accepted', 'OBS-01 ' + t.width + ' ft vs DOC-01 ' + width(t) + ' ft', t.i >= 7 ? 'Width confirmed at ' + width(t) + ' ft' : 'Pending', t.i < 14 ? 'Professional review required' : 'See reviewer notes', t.i >= 10 ? 'Structural question referred. No safety conclusion.' : 'None', t.history.map(x => x.time + ' · ' + x.action).join(' / ') || 'Imported sample', steps[t.i], t.review || 'Awaiting human review'];
     return <section className="card"><small>SIMULATED DOSSIER · {t.id}</small><h2>{t.title}</h2>{'Assignment|Summary|Worker|Checklist|Observations|Calculations|Source evidence|Image quality|Discrepancies|Corrections|Open issues|Expert escalation|History|Next action|Human review'.split('|').map((x, j) => <div key={x}><h4>{j + 1}. {x}</h4><p>{rows[j]}</p></div>)}<button onClick={() => window.print()}>Print / Save PDF</button></section>;
 }
-function Voice({ confirm, offline, language }) {
-    const [mode, M] = S('Ready'), [sec, T] = S(0), [lang, L] = S(language || 'Telugu + English'), [value, V] = S(language === 'English' ? 'Roof measures 30 by 20 feet.' : 'Length thirty feet undi, width twenty feet undi.');
+function Voice({ confirm, offline, language, t, update }) {
+    const [mode, M] = S('Ready'), [sec, T] = S(0), [lang, L] = S(language || 'Telugu + English'), [value, V] = S(t.voiceDraft??(language === 'English' ? 'Roof measures 30 by 20 feet.' : 'Length thirty feet undi, width twenty feet undi.'));
+ const parsed=dimensions(value);
     useEffect(() => {
         let a;
         if (mode === 'Listening')
@@ -25,7 +27,7 @@ function Voice({ confirm, offline, language }) {
                 T(0);
                 M('Listening');
             }
-        }}><Mic />{mode === 'Listening' ? 'Stop' : 'Simulate speech'}</button><div className="wave">{Array.from({ length: 32 }, (_, i) => <i key={i} style={{ height: 5 + (i * 17 % 30), animationDelay: i * .07 + 's', animationName: mode === 'Listening' ? 'pulse' : 'none' }}/>)}</div><p aria-live="polite">{offline ? 'Connection unavailable' : mode} · {sec}s</p><label>Transcript / manual input<textarea value={value} onChange={e => V(e.target.value)}/></label><div className="row">{['Replay', 'Noise', 'Retry', 'Cancel'].map((x, i) => <button className="plain" key={x} onClick={() => M(['Speaking', 'Background noise detected · Speech unclear · Requesting clarification', 'Listening', 'Ready'][i])}>{x}</button>)}</div><button disabled={!value.trim() || ['Listening', 'Processing'].includes(mode)} onClick={() => confirm({ transcript: value })}>Confirm transcript</button></>;
+        }}><Mic />{mode === 'Listening' ? 'Stop' : 'Simulate speech'}</button><div className="wave">{Array.from({ length: 32 }, (_, i) => <i key={i} style={{ height: 5 + (i * 17 % 30), animationDelay: i * .07 + 's', animationName: mode === 'Listening' ? 'pulse' : 'none' }}/>)}</div><p aria-live="polite">{offline ? 'Connection unavailable' : mode} · {sec}s</p><label>Transcript / manual input<textarea value={value} onChange={e=>{V(e.target.value);update({...t,voiceDraft:e.target.value},"Transcript draft")}}/></label><div className="row">{['Replay', 'Noise', 'Retry', 'Cancel'].map((x, i) => <button className="plain" key={x} onClick={() => M(['Speaking', 'Background noise detected · Speech unclear · Requesting clarification', 'Listening', 'Ready'][i])}>{x}</button>)}</div><div className="tint" aria-live="polite">{parsed?'Check before confirming · Length '+parsed.length+' ft · Width '+parsed.width+' ft':'Missing or ambiguous measurements. Enter both values with units, for example Length 30 ft, width 20 ft. Leave unknown measurements open.'}</div><button disabled={!parsed || !value.trim() || ['Listening', 'Processing'].includes(mode)} onClick={() => confirm({ transcript: value })}>Confirm transcript</button></>;
 }
 export default function Survey({ t, r, update, go, switchTo, ask, offline, names, page, language }) {
     const i = t.i, owner = actors[i], mine = r === owner, field = r === 0;
@@ -37,13 +39,6 @@ export default function Survey({ t, r, update, go, switchTo, ask, offline, names
             return alert("Resolve open evidence issues first.");
         if (i === 13 && data.Decision === "Return for evidence")
             return update({ ...t, ...data, i: 8 }, "Expert requested evidence");
-        if (i === 1) {
-            let values = data.transcript.replace(/thirty/gi, '30').replace(/twenty/gi, '20').replace(/eighteen/gi, '18').match(/\d+(?:\.\d+)?/g);
-            if (values?.length >= 2) {
-                data.length = +values[0];
-                data.width = +values[1];
-            }
-        }
         J(null);
         update(advance(t, r, data), steps[i]);
     };
@@ -57,10 +52,10 @@ export default function Survey({ t, r, update, go, switchTo, ask, offline, names
     return <><div className="row"><small>{t.id} / {t.city}</small><span className="chip">{status(i)}</span></div><h2>{t.title}</h2><p>{t.worker} · {t.priority} priority · Due {t.due}</p>
  {page === 'Report' && i >= 11 && <Report t={t}/>}
  <div className="survey"><section className="card"><h3>Checkpoints</h3><progress max="15" value={i}/><p>{i} of 15 complete</p><details open={innerWidth > 850}><summary>Protocol</summary>{steps.slice(0, 15).map((x, j) => <div key={x} className={'step ' + (j === i ? 'now' : '')}>{j < i ? <CheckCircle /> : j + 1} {x}</div>)}</details><p>{t.Instructions || 'Follow the site protocol. Retain source references.'}</p></section>
- <section className="card focus"><small><ShieldCheck /> GUIDED TASK · SIMULATED AI</small><h3>{steps[i]}</h3><p>{notes[i]}</p>{i >= 2 && i < 5 && <p>I understood {t.length} ft by {t.width} ft. Please confirm at the measurement step.</p>}{i === 6 && <p>Worker clarification · “Sorry, width {width(t)} feet.”</p>}{i === 15 && <small>Task completed</small>}{[2, 3, 4, 8].includes(i) && <div style={{ filter: i === 3 ? 'blur(4px)' : '' }}><Scene /></div>}
+ <section className="card focus"><small><ShieldCheck /> TRAINING ONLY · SCRIPTED EVIDENCE</small><h3>{steps[i]}</h3><p>{notes[i]}</p>{i >= 2 && i < 5 && <p>I understood {t.length} ft by {t.width} ft. Please confirm at the measurement step.</p>}{i === 6 && <p>Worker clarification · “Sorry, width {width(t)} feet.”</p>}{i === 15 && <small>Task completed</small>}{[2, 3, 4, 8].includes(i) && <div style={{ filter: i === 3 ? 'blur(4px)' : '' }}><Scene /></div>}
  {i >= 5 && <div className="tint"><b>OBS-01 · {t.length} × {t.width} ft</b><p>Original area {t.length * t.width} ft²</p>{i >= 6 && <><b>DOC-01 · Width {width(t)} ft</b><p>Sheet 1 / row 3 · 96% sample confidence</p><strong>{i === 6 && t.width !== width(t) ? 'High · Width must match' : i >= 7 ? 'Confirmed · ' + t.area + ' ft²' : 'Match'}</strong></>}</div>}
  {t.review && <p>Human review · {names[2]} · {t.review}</p>}
- {i < 15 && (mine ? i === 1 ? <Voice language={language} confirm={act} offline={offline}/> : i === 4 ? <Form fields={{ length: 'number', width: 'number' }} defaults={t} label={steps[i]} done={d => act({ length: +d.length, width: +d.width })}/> : i === 13 ? <Form fields={{ review: 'notes', Decision: ['Further assessment needed', 'Documentation reviewed', 'Return for evidence'] }} label={steps[i]} done={act}/> : <button onClick={() => act()}>{steps[i]}</button> : <button className="alt" onClick={() => switchTo(owner)}>Demo Mode · Continue as {roles[owner]}</button>)}
+ {i < 15 && (mine ? i === 1 ? <Voice t={t} update={update} language={language} confirm={act} offline={offline}/> : i === 4 ? <Form fields={{ length: 'number', width: 'number' }} defaults={t} label={steps[i]} done={d => act({ length: +d.length, width: +d.width })}/> : i === 13 ? <Form fields={{ review: 'notes', Decision: ['Further assessment needed', 'Documentation reviewed', 'Return for evidence'] }} label={steps[i]} done={act}/> : <button onClick={() => act()}>{steps[i]}</button> : <button className="alt" onClick={() => switchTo(owner)}>Demo Mode · Continue as {roles[owner]}</button>)}
  {r === 1 && [12, 14].includes(i) && <button className="alt" onClick={() => ask('Return to worker', { Reason: 'notes' }, d => update({ ...t, i: 8, comments: [...t.comments, d.Reason] }, 'Evidence requested'))}>Request new evidence</button>}
  {field && i < 12 && <><div className="row"><label className="alt"><Camera /> Camera<input type="file" accept="image/*" capture="environment" onChange={upload}/></label><label className="alt"><FileText /> Document<input type="file" onChange={upload}/></label></div><button className="plain" onClick={() => { update(t, 'Draft saved'); go('My Tasks'); }}>Save draft & pause</button></>}
  {i > 0 && <details><summary>Review previous checkpoints</summary><p>{steps[view ?? i]} · {notes[view ?? i]}</p><div className="row"><button disabled={(view ?? i) === 0} onClick={() => J((view ?? i) - 1)}>Previous</button><button disabled={(view ?? i) === i} onClick={() => J((view ?? i) + 1)}>Next</button></div></details>}<hr /><h4>Conversation & activity</h4>{t.history.map((a, j) => <p key={j}>{names[a.role]} · {a.transcript || a.review || a.action} <br />{a.time}</p>)}{t.comments.map((x, j) => <p key={j}>{x}</p>)}{r !== 3 && <button className="plain" onClick={comment}>Clarify / report issue</button>}</section>

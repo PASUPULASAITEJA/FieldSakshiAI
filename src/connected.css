@@ -1,0 +1,10 @@
+.connected{max-width:760px;margin:auto;padding:28px 18px;overflow-wrap:anywhere}
+.connected fieldset{border:0;padding:0;min-width:0}
+.connected form,.connected article{display:grid;gap:14px;padding:20px;background:white;color:#173641;border:1px solid #dae6e7;border-radius:16px;margin:16px 0}
+.connected article form{padding:0;border:0;margin:8px 0}
+.connected label{display:grid;gap:6px}
+.connected button{width:fit-content;text-transform:capitalize}
+.connected .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.connected input,.connected textarea,.connected select{width:100%;color:#173641;background:white;min-width:0}
+.connected [role=status]:not(:empty){background:#fff1ce;color:#633b05;padding:12px;border-radius:10px;position:sticky;top:8px;z-index:2}
+.connected summary{cursor:pointer}

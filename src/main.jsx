@@ -1,3 +1,7 @@
+import Connected from './Connected'
+import {Launch} from './Assistant'
+import {clearLocal} from './device'
+import {revise} from './field'
 import { workflowService } from './services';
 import { Rules } from './Rules';
 import Checklist from './Checklist';
@@ -57,7 +61,7 @@ function App() {
         Z(action);
     }
     function update(t, a) {
-        const old = db.tasks.find(x => x.id === t.id);
+        const old = db.tasks.find(x => x.id === t.id);if(a==='Transcript draft'){set({dbs:dbs.map((d,i)=>i!==org?d:{...db,tasks:db.tasks.map(x=>x.id===t.id?t:x)})});return}
         let next = { ...t, updated: new Date().toISOString() };
         if (old.i !== t.i) {
             if (old.i === 13 && t.i === 14)
@@ -72,8 +76,7 @@ function App() {
                 next.declared = false;
                 next.confirmed = false;
                 if (t.protocol) {
-                    next.answers = (t.answers || []).slice(0, -1);
-                    next.i = 1;
+                    Object.assign(next,revise(next,Math.max(0,(t.answers||[]).length-1)),{phase:'Returned for correction',returned:true});
                 }
             }
             if (t.i === 12 && flags(t).length)
@@ -124,14 +127,14 @@ function App() {
             const cases = tasks.filter(x => flags(x).length || x.resolutions?.length || !x.protocol && x.i >= 4);
             return <>{!cases.length && <Empty>No discrepancies for this worker.</Empty>}{cases.sort((a, b) => flags(b).length - flags(a).length).map(x => <Resolve key={x.id} {...common} t={x}/>)}</>;
         }
-        if (activeSurvey && t)
-            return <><Detail key={t.id} {...common}/>{t.protocol ? <Checklist {...common} names={db.names} switchTo={i => { set({ r: i, worker: t.worker }); open(t.id); }}/> : <Survey key={t.id} {...common} language={prefs.Language || 'Telugu + English'} names={db.names} switchTo={i => { set({ r: i, worker: t.worker }); open(t.id); }}/>}</>;
+        if(page==="AI Field Assistant"&&!id)return <Launch {...common} active={state.active}/>; if(page==="Active Survey"&&!id&&!tasks.find(x=>x.id===state.active&&x.i<12))return <Launch {...common} active={state.active}/>;if (activeSurvey && t)
+            return <><Detail key={t.id} {...common}/>{t.protocol ? <Checklist key={t.id} {...common} names={db.names} switchTo={i => { set({ r: i, worker: t.worker }); open(t.id); }}/> : <Survey key={t.id} {...common} language={prefs.Language || 'Telugu + English'} names={db.names} switchTo={i => { set({ r: i, worker: t.worker }); open(t.id); }}/>}</>;
         if (activeSurvey)
             return <p>Assignment unavailable for this role. Choose another task.</p>;
         if (page === 'Demo Lab')
             return <Lab db={db} open={() => { set({ r: 1 }); open(db.tasks.at(-32).id); }} reset={() => ask('Reset this organisation', { Confirm: ['Reset sample data', 'Cancel'] }, d => {
                     if (d.Confirm !== 'Cancel') {
-                        set({ dbs: dbs.map((x, i) => i === org ? { ...seed(org), name: db.name } : x), worker: null, active: null, offline: false });
+                        clearLocal(org).catch(()=>Z("Could not clear local media")); set({ dbs: dbs.map((x, i) => i === org ? { ...seed(org), name: db.name } : x), worker: null, active: null, offline: false });
                         demo(1);
                     }
                 })}/>;
@@ -174,4 +177,6 @@ function App() {
                     e.showModal();
             }} onCancel={() => D(null)}><h3>{modal.title}</h3><Form {...modal}/><button className="plain" onClick={() => D(null)}>Cancel</button></dialog>}{toast && <div className="toast" role="status">{toast}</div>}</div>;
 }
-createRoot(document.getElementById('root')).render(<HashRouter><Root /></HashRouter>);
+createRoot(document.getElementById('root')).render(<HashRouter><Entry /></HashRouter>);
+
+function Entry(){return useLocation().pathname==='/connected'?<Connected/>:<Root/>}

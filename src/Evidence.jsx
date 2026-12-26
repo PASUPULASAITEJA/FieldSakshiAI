@@ -1,3 +1,4 @@
+import {LocalPreview} from './Assistant'
 import { ocrService } from './services';
 import React, { useState as S } from 'react';
 import { Scene } from './ui';
@@ -5,7 +6,7 @@ import { Pick, Drawer, Empty, Facts, Tabs, usePreview, Buttons } from './control
 import { issues, formats, quality, docs, rows, day, flags, width, decision, split } from './domain';
 import { steps } from './model';
 const previews = new Map();
-function Media({ e }) {
+function Media({ e }) {if(e.localKey)return <LocalPreview item={e}/>;return <SampleMedia e={e}/>;} function SampleMedia({e}){
     const file = previews.get(e.uid), url = usePreview(file);
     if (file && url)
         return file.type.startsWith('image/') ? <img className="preview" src={url} alt={e.name}/> : file.type === 'application/pdf' ? <object aria-label="PDF preview" type="application/pdf" width="100%" height="380" data={url}>Preview unavailable</object> : <p>{file.name} · {file.size} bytes</p>;
@@ -84,6 +85,6 @@ export function Evidence({ tasks, r, update, go, embedded = false }) {
     return <section className="card"><div className="row"><h3 className="grow">Evidence · {a.length}</h3>{r === 0 && active?.i < 12 && <button onClick={() => C({ t: active })}>Add evidence · {active.id}</button>}</div>
  <div className="filters"><label>Search evidence<input type="search" value={q} onChange={ev => Q(ev.target.value)}/></label>{!embedded && <Pick label="Task" items={['All tasks', ...tasks.map(x => x.id)]} value={task} set={T}/>}<Pick label="File type" items={['All types', ...formats]} value={kind} set={K}/><Pick label="Verification" items={['All statuses', ...new Set(list.map(x => x.e.state))]} value={state} set={A}/><label>Capture date<input type="date" value={date} onChange={ev => D(ev.target.value)}/></label></div>
  <Tabs items={['Grid', 'Table']} value={view} set={V}/>{!a.length && <Empty />}<div className={view === 'Grid' ? 'tiles' : ''}>{a.map(({ t, e }) => <button className={'entry ' + (view === 'Grid' ? 'tile' : '')} key={t.id + e.id} onClick={() => H({ t, e })}>{view === 'Grid' && <Media e={e}/>}<small>{t.id} / {e.id}</small><b>{e.name}</b><span>{e.kind} · {e.date}</span><span className="chip">{e.state}</span></button>)}</div>
- {sel && <Drawer title={e.name} close={() => H(null)}>{e.kind === formats[1] ? <Document {...{ t, e, r, update }} close={() => H(null)}/> : <Media e={e}/>}<Facts data={{ Source: t.id + ' / ' + e.id, Timestamp: e.time || e.date + ' · sample 10:30', Submitter: e.who, Checkpoint: e.step, Description: e.description, Value: e.value, Quality: e.quality, Verification: e.state, Discrepancies: flags(t).join(', ') || 'None', History: t.resolutions || [] }}/><Buttons items={{ 'Open task': !embedded && (() => go('Task', t.id)), 'Replace attachment': r === 0 && t.i < 12 && (() => { C({ t, replace: e }); H(null); }) }}/></Drawer>}
+ {sel && <Drawer title={e.name} close={() => H(null)}>{e.kind === formats[1] && !e.localKey ? <Document {...{ t, e, r, update }} close={() => H(null)}/> : <Media e={e}/>}<Facts data={{ Source: t.id + ' / ' + e.id, Timestamp: e.time || e.date + ' · sample 10:30', Submitter: e.who, Checkpoint: e.step, Description: e.description, Value: e.value, Quality: e.quality, Verification: e.state, Discrepancies: flags(t).join(', ') || 'None', History: t.resolutions || [] }}/><Buttons items={{ 'Open task': !embedded && (() => go('Task', t.id)), 'Replace attachment': r === 0 && t.i < 12 && (() => { C({ t, replace: e }); H(null); }) }}/></Drawer>}
  {cap && <Capture {...cap} update={update} close={() => C(null)}/>}</section>;
 }

@@ -1,0 +1,10 @@
+.field .tools{margin-block:20px}.field .tools input{flex:1 1 230px}.field .card p svg{vertical-align:middle}
+.field .stephead{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:13px}
+.field h3{font-size:24px;line-height:1.24}.field fieldset{background:var(--bg);padding:14px}.field legend{font-weight:600}
+.field form>button,.field>button.alt,.field .voicebox button{width:100%;min-height:48px}
+.field .voicebox,.filearea{background:var(--pale);border-radius:14px;padding:15px}.field .voicebox p,.field [role=status]{font-size:13px;color:var(--mut)}
+.field [role=alert]{color:var(--ink);border-left:4px solid #db8431;padding:10px}
+.localfile{margin-top:12px;overflow-wrap:anywhere}.localfile a{color:var(--accent)}.localfile audio,.localfile img{display:block;width:100%;margin-bottom:8px}
+.grid3.runner{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+@media(max-width:1100px){.grid3.runner{grid-template-columns:1fr 1fr}.runner .current{grid-column:1/-1;grid-row:1}}
+@media(max-width:650px){.grid3.runner{grid-template-columns:1fr}.field .tools button{min-height:44px}.field input,.field textarea,.field select{font-size:16px}}

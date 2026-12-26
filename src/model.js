@@ -1,3 +1,4 @@
+import {dimensions} from './field.js'
 export const roles = ['Field Worker', 'Supervisor', 'Domain Expert', 'Operations Manager', 'Organisation Administrator'];
 export const people = 'Ravi Kumar,Priya Sharma,Arjun Reddy,Ananya Rao,Manoj Datta,Anil Das,Sara Shah,Preeti Rao,Arun Kumar,Kiran Roy,Karim Ali,Meera Singh,Vishal Anand,Asha Nair,Deepak Nath,Salma Khan,Vinay Roy,Ruchi Raj,Raj Patel,Varun Rao'.split(',');
 export const menus = [
@@ -17,7 +18,12 @@ export const status = i => i === 0 ? 'Assigned' : i === 15 ? 'Closed' : i === 13
 export function advance(t, role, data = {}) {
     if (t.i >= 15 || actors[t.i] !== role)
         throw Error('Wrong reviewer');
-    const next = { ...t, ...data, i: t.i + 1 };
+    if(t.i===1){
+ const fields=dimensions(data.transcript)
+ if(!fields)throw Error('Confirm both measurements with their units first.')
+ data={...data,...fields}
+ }
+ const next = { ...t, ...data, i: t.i + 1 };
     return { ...next, area: next.length * (next.i >= 7 ? +(next.corrected ?? next.edits?.["DOC-01"]?.value ?? 18) : next.width), history: [...t.history, { action: steps[t.i], role, time: new Date().toLocaleString(), ...data }] };
 }
 export function seed(org) {
@@ -26,7 +32,7 @@ export function seed(org) {
             let k = j % 5, i = [0, 4, 6, 12, 13, 15, 15, 8][j % 8];
             const fields = ['Roof dimensions', 'Tower asset code', 'Motor serial', 'Claim reference', 'Bin identifier'];
             const issue = ['Missing evidence', 'Missing mandatory field', 'Conflicting measurements', 'Identifier mismatch', 'Unreadable document', 'Blurred photograph', 'Duplicate evidence', 'Unit mismatch', 'Inconsistent observation', 'Low-confidence extraction', 'Invalid calculation', 'Unresolved professional decision'];
-            const templateSteps = [{ Checkpoint: fields[k], Type: 'Short text', Instructions: 'Read the identifier from the source record' }, { Checkpoint: 'Supporting photograph', Type: 'Photograph', Instructions: 'Capture the full label' }, { Checkpoint: 'Site notes', Type: 'Long text', Instructions: 'Record any exceptional conditions' }];
+            const templateSteps = [{ Checkpoint: fields[k], Type: 'Short text', Instructions: 'Read the identifier from the source record' }, { Checkpoint: 'Supporting photograph', Type: 'Photograph', Instructions: 'Capture the full label' }, { Checkpoint: 'Site notes', Type: 'Voice observation', Instructions: 'Record any exceptional conditions. A manual note is always available.' }];
             const done = i >= 11;
             const additional = !k ? {} : { protocol: templateSteps, answers: done ? ['REF-' + j, 'site-' + j + '.jpg', 'Sample review requested'] : i > 3 ? ['REF-' + j] : [], flags: i > 0 && i < 11 ? [issue[j % 11]] : i === 13 ? [issue[11]] : [], reason: i === 13 ? 'Unverified source requires professional assessment' : undefined, Documents: 'record-' + j + '.pdf', review: i >= 14 ? 'Sample human review recorded. No clearance issued.' : undefined };
             if (k && !done && i > 0)
