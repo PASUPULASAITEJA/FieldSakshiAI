@@ -2,6 +2,10 @@
 
 Every observation backed by evidence.
 
+## Connected pilot
+
+See [the implementation checklist](CONNECTED.md) for setup, verified workflows and limitations. Open /#/connected via FastAPI for real accounts. The following sections describe the separate local demo.
+
 ## Worker assistant update
 
 See FIELD_ASSISTANT.md for the current feature review and implementation plan. Use Explore Demo → Field Worker → AI Field Assistant → FS-2027-0050 to test a custom assignment. Use synthetic input only. Checkpoint media and pending answers are stored locally in IndexedDB. Use Demo Lab → Reset demo data to clear the selected organisation’s device records.

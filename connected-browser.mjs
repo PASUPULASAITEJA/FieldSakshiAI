@@ -12,6 +12,10 @@ try{
   if(await fetch(base+'/api/config').then(r=>r.ok).catch(()=>false))break
   await new Promise(r=>setTimeout(r,250))
  }
+ page.setDefaultTimeout(6000)
+ let role='worker'
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
  await page.goto(base+'/#/connected')
  await page.route('https://*.supabase.co/**',r=>r.fulfill({json:{access_token:'mock',expires_at:9999999999}}))
  const task={id:'demo',title:'Inspect site',state:'assigned',steps:['Site ID'],answers:{},version:0,history:[]}
@@ -19,17 +23,45 @@ try{
   const b=r.request().postDataJSON()
   if(b.action==='save'){task.answers[b.step]=b.value;task.state='active';task.version++}
   if(b.action==='submit'){task.state='submitted';task.version++}
-  return r.fulfill({json:{org:'Test',role:'worker',tasks:[task]}})
+  return r.fulfill({json:{org:'Test',role,team:[],workers:[],tasks:role==='admin'?[]:[task]}})
  })
  await page.getByLabel('Work email').fill('worker@example.invalid')
  await page.getByLabel('Password').fill('mock-only')
  await page.getByText('Sign in',{exact:true}).click()
+ await page.getByRole('heading',{name:'Field worker dashboard'}).waitFor()
+ await page.getByRole('button',{name:'Assignments',exact:true}).click()
  await page.locator('textarea').fill('FS-01')
+ const nav=async name=>page.locator('nav').getByRole('button',{name,exact:true}).click()
+ await nav('Evidence')
+ await nav('Assignments')
+ assert.equal(await page.locator('textarea').inputValue(),'FS-01')
  await page.getByText('Save observation').click()
  await page.getByText('Submit saved observations').click()
  await page.getByText('submitted · revision 2').waitFor()
+ await nav('Reports')
+ const [report]=await Promise.all([page.waitForEvent('download'),page.getByText('Download report').click()])
+ assert.equal(report.suggestedFilename(),'report-demo.json')
+ assert.equal(await report.failure(),null)
  assert.equal(await page.evaluate(()=>localStorage.getItem('sakshi1')),null)
  await page.getByText('Sign out').click()
  await page.getByLabel('Work email').waitFor()
+ for(role of ['worker','supervisor','admin','expert','operations']){
+  await page.getByLabel('Work email').fill(role+'@example.invalid')
+  await page.getByLabel('Password').fill('mock-only')
+  await page.getByText('Sign in',{exact:true}).click()
+  await page.getByRole('heading',{name:/dashboard/i}).waitFor()
+  for(const width of [360,768,1280]){
+   await page.setViewportSize({width,height:820})
+   const buttons=page.locator('nav button')
+   for(let i=0;i<await buttons.count();i++){
+    await buttons.nth(i).click()
+    await page.locator('h1').waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),role+' '+width+' '+await page.locator('h1').innerText())
+   }
+  }
+  await page.getByText('Sign out',{exact:true}).click()
+  await page.getByLabel('Work email').waitFor()
+ }
+ assert.deepEqual(errors,[])
  console.log('Connected UI with simulated auth and workflow passed')
 }finally{await browser?.close();api.kill()}

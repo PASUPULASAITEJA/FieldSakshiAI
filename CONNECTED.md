@@ -1,6 +1,6 @@
 # FieldSakshi connected pilot
 
-This build includes dist. With Python 3.11 in the extracted project directory run
+For a source checkout, run npm install and npm run build first. With Python 3.11 in the extracted project directory run
 
 ```powershell
 python -m venv .venv
@@ -12,7 +12,7 @@ Open http://127.0.0.1:3000/#/connected for the connected pilot. The root remains
 
 ## Supabase
 
-The project vfjqjuhvzwccujdmraee already has the migration and FieldSakshi organization. Do not rerun the migration there. Only the publishable key ships with this build. For another project set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY on the server, apply both migrations in order and create an fs.org record. Configure email confirmation and the correct site URL in Auth before inviting users. Use HTTPS for hosting. Never supply a secret key.
+The project vfjqjuhvzwccujdmraee already has the migration and FieldSakshi organization. Do not rerun the migration there. Only the publishable key ships with this build. For another project set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY on the server, apply all migrations in filename order in order and create an fs.org record. Configure email confirmation and the correct site URL in Auth before inviting users. Use HTTPS for hosting. Never supply a secret key.
 
 The first administrator email is already reserved in the connected pilot. Only for a fresh database, a trusted project administrator provisions the first approved email via the SQL editor, replacing both placeholders with confirmed values.
 
@@ -30,12 +30,34 @@ Create an account, confirm the email and return to the connected URL to sign in.
 3. Worker refreshes and saves each observation. Submit the saved answers.
 4. Supervisor returns with a note. Worker saves a correction and resubmits.
 5. Supervisor escalates. Expert records a review. Supervisor closes documentation.
-6. Refresh to see other users' changes. Unsaved edits may be lost on navigation. Check history after a connection failure before retrying.
+6. Refresh to see other users' changes. Unsaved worker observations survive sidebar navigation in memory. Reloading the tab clears them. Save all other forms before leaving a page. Check history after a connection failure before retrying.
 
 FastAPI validates command shapes and forwards the user bearer token. Supabase verifies that token. The database function owns authorization, state transitions, version checks and history in one transaction. Direct table access is intentionally closed. The RPC is callable by authenticated users, so every business rule must also be enforced in SQL.
 
 Run python -m unittest api.test_api and node connected-browser.mjs after installing dependencies and Chrome. Browser tests simulate remote responses. supabase/test.sql uses temporary fixtures in a rolled back transaction for an isolated test environment.
 
-## Scope
+## Connected implementation checklist
 
-Text-only pilot. No live speech, media sync, password recovery UI, role revocation UI, offline synchronization, pagination or migration of demo data. Before wider rollout verify email delivery, recovery and redirects, membership removal, tenant isolation, retention and real-device behavior. Use synthetic data until live tests pass.
+Use synthetic data only. The signed-in dashboard uses membership from the server. The demo remains isolated and cannot grant access. Refresh within the workspace after handoffs. Browser reload clears the session.
+
+| Plan modules | Available in connected pilot | Remaining or limited |
+|---|---|---|
+| 1–4 | Public entry, email sign-in, invited membership, five dashboards | Self-service organization setup, password recovery, active member revocation |
+| 5–7 | Worker queue, guided text checkpoints, audio recording, private task files, image exposure and resolution warnings | No automated speech transcription. Hardware permissions vary. |
+| 8–10 | Optional local image transcription and answer review, numeric limits, reference comparisons, explicit exception notes | No PDF extraction, model evaluation or full policy editor |
+| 11–14 | JSON reports, CSV, browser print, correction loop, human escalation and closure, live counts | Expert access ends after review. No historic cost model. |
+| 15–17 | Team invitations, publishing, copying and archiving shared protocols, rule prefixes saved in assignment snapshots | No graphical rule editor or draft collaboration |
+| 18–21 | In-app notifications after refresh, device read status, activity, account summary, offline in-tab drafts | No background sync, email dispatch or persistent offline files. Admin feed shows the latest 200 task events. |
+| 22–23 | Isolated demo scenarios and connected handoff checks | No production evaluation corpus or measured model accuracy |
+
+## Testing and operations
+
+Run npm test, python -m unittest api.test_api and node connected-browser.mjs. Browser regression uses simulated services. Run supabase/test.sql and supabase/workspace.test.sql in a test project. They roll back their synthetic records.
+
+Checklists accept [number], [range:0:100], [match:1] or [evidence] followed by a space and checkpoint name. Match compares with an earlier answer. Evidence requires a task attachment. EXCEPTION: followed by a detailed note of at least ten characters allows human review of discrepancies, including missing files. It does not certify compliance.
+
+Attachments are private PostgreSQL bytea records, limited to ten per assignment and 2 MiB per file. Only use synthetic files. There is no malware scanning, retention automation or production storage policy. Do not open untrusted downloads. Review server capacity before broader rollout.
+
+## Optional AI
+
+Set FIELDSAKSHI_MODEL and FIELDSAKSHI_VISION_MODEL to locally installed Ollama model names before launching start_pilot.py. Use a vision-capable local model for images. Restart the Python process after changing server code or configuration. The app sends only saved checkpoint text or one selected image to the server's local Ollama endpoint on request. Keep cloud inference disabled. Suggestions do not change answers, approvals or task state. An unavailable model leaves the manual workflow usable.

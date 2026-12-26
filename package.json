@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test model.test.js domain.test.js field.test.js",
+    "test": "node --test model.test.js domain.test.js field.test.js validation.test.js",
     "smoke": "node smoke.mjs",
     "journeys": "node journeys.mjs",
     "verify": "npm run build && npm test && npm run smoke && npm run journeys && node access.mjs && node field-browser.mjs"
