@@ -5,7 +5,7 @@ const api=spawn('python',['-m','uvicorn','api.main:app','--port','4282'],{stdio:
 const base='http://127.0.0.1:4282'
 let browser
 try{
- browser=await chromium.launch({channel:'chrome'})
+ browser=await chromium.launch({channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
  const page=await browser.newPage({viewport:{width:390,height:844}})
  await page.request.get(base+'/api/config',{maxRetries:0}).catch(()=>{})
  for(let i=0;i<40;i++){
@@ -30,6 +30,22 @@ try{
  await page.getByText('Sign in',{exact:true}).click()
  await page.getByRole('heading',{name:'Field worker dashboard'}).waitFor()
  await page.getByRole('button',{name:'Assignments',exact:true}).click()
+ let chunks=0
+ await page.route('**/api/transcribe/*',r=>{
+  const b=r.request().postDataBuffer()
+  assert.equal(b.toString('ascii',0,4),'RIFF')
+  assert.equal(b.readUInt32LE(24),16000)
+  assert.equal(b.readUInt16LE(22),1)
+  chunks++
+  return r.fulfill({json:{text:'Spoken test'}})
+ })
+ await page.getByText('Dictate observation').click()
+ await page.getByLabel('Review transcript').waitFor({timeout:22000})
+ await page.getByText('Stop and transcribe').click()
+ await page.getByText('Append to observation').click()
+ assert.ok(chunks>=1)
+ assert.match(await page.locator('textarea').inputValue(),/Spoken test/)
+ assert.deepEqual(task.answers,{})
  await page.locator('textarea').fill('FS-01')
  const nav=async name=>page.locator('nav').getByRole('button',{name,exact:true}).click()
  await nav('Evidence')

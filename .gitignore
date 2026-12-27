@@ -11,3 +11,6 @@ outputs/
 .deps/
 __pycache__/
 .venv/
+
+.speech-model/
+.speech-deps/
