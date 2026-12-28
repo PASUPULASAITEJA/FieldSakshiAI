@@ -1,3 +1,4 @@
+import Dictation from './Dictation'
 import {Rules,Media} from './FieldTools'
 import {problem,validateSteps} from './validation'
 import {Workspace,download,csv,relevant} from './Workspace'
@@ -48,6 +49,7 @@ export default function Connected(){
   if(Date.now()/1000>s.expires_at-60){
    s=session.current=await auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token})
   }
+  if(payload.action==='transcribe')return request('/api/transcribe/'+payload.task,{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'audio/wav'},body:payload.audio})
   if(payload.action==='assist'){
    const {task,image}=payload
    return request('/api/assist',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({task,image})})
@@ -79,7 +81,7 @@ export default function Connected(){
     payload.title=file.name.slice(0,150);delete payload.file
    }
    const result=await command(payload,true)
-   if(payload.action==='assist')return done(result.suggestion)
+   if(payload.action==='assist')return done(result)
    if(payload.action==='download'){
     const bytes=Uint8Array.from(atob(result.content),c=>c.charCodeAt(0))
     return download(/\.(pdf|png|jpe?g|webp|wav|mp3|m4a|ogg|webm)$/i.test(payload.name)?payload.name:'evidence-'+payload.id+'.bin',bytes,'application/octet-stream')
@@ -187,12 +189,27 @@ export default function Connected(){
   </div>
   {page==='Reports'&&<button onClick={()=>csv('assignments',[['ID','Task','State','Revision','Updated'],...filtered.map(t=>[t.id,t.title,t.state,t.version,t.updated])])}>Export assignment CSV</button>}
   {!filtered.length&&<article>No matching assignments. Refresh to check for new work.</article>}
-  {filtered.map(t=><Assignment key={t.id} {...{t,role,submit,page,tools,open,drafts,updateDrafts}} files={data.files.filter(f=>f.task===t.id)} worker={data.workers?.find(w=>w.uid===t.worker)?.email}/>)}</>}
+  {filtered.map(t=><Assignment key={t.id} {...{t,role,submit,page,tools,open,drafts,updateDrafts,command}} files={data.files.filter(f=>f.task===t.id)} worker={data.workers?.find(w=>w.uid===t.worker)?.email}/>)}</>}
  </Workspace>
 }
-function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDrafts}){
+function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDrafts,command}){
  const [suggestion,show]=useState(null)
- function assist(image){tools({action:'assist',task:t.id,image},text=>show({text,version:t.version}))}
+ function assist(image){
+  show(null)
+  tools({action:'assist',task:t.id,image},result=>{
+   if(image)return show({text:result.suggestion,version:t.version})
+   if(!Number.isInteger(result.focus)||!t.steps[result.focus-1])throw Error('Review unavailable. Restart the updated FieldSakshi server.')
+   if(result.version!==t.version)throw Error('Assignment changed. Refresh before reviewing.')
+   const flags=t.steps.flatMap((s,i)=>{
+    const value=t.answers[i+1]?.trim()
+    if(!value)return [s+' — missing answer']
+    if(value.startsWith('EXCEPTION:'))return [s+' — exception recorded']
+    return errors[i]?[s+' — '+errors[i]]:[]
+   })
+   const summary=flags.length?flags.join('\n'):'All checkpoints have saved answers. No configured rule violations detected.'
+   show({text:summary+'\n'+result.model+' suggests checking: '+t.steps[result.focus-1]+'. Verify against the source.',version:t.version})
+  })
+ }
  const draft=drafts[t.id]||{}
  function change(i,v){
   const next={...drafts},rest={...draft}
@@ -219,7 +236,12 @@ function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDra
  {page==='Assignments'&&<details><summary>Local AI assistant</summary><p>Optional Ollama review of saved answers or a selected image. Verify the output yourself. Suggestions do not change the official record.</p>
  <button className="alt" onClick={()=>assist()}>Check saved answers</button>
  {files.filter(f=>f.name.match(/[.](png|jpe?g|webp)$/i)).map(f=><button className="alt" key={f.id} onClick={()=>assist(f.id)}>Read {f.name}</button>)}
- {suggestion&&<p className="fs-note">Draft · revision {suggestion.version} · {suggestion.text}</p>}</details>}
+ {suggestion&&suggestion.version===t.version&&<p className="fs-note">Draft · revision {suggestion.version} · {suggestion.text}</p>}</details>}
+ {editing&&<Dictation task={t} command={command} insert={(step,text)=>{
+  const combined=[draft[step]??t.answers[step],text].filter(Boolean).join(' ')
+  if(combined.length>4000)return false
+  change(step,combined);return true
+ }}/>}
  {page!=='Evidence'&&t.steps.map((s,i)=><div key={i}>
  {editing?<form {...attrs}><input type="hidden" name="step" value={i+1}/>
  <label>{i+1}. {s}<textarea name="value" required maxLength="4000" value={draft[i+1]??t.answers[i+1]??''} onChange={e=>change(i+1,e.target.value)}/></label>
