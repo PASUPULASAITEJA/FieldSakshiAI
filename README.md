@@ -1,20 +1,69 @@
 # FieldSakshi AI
 
-Every observation backed by evidence.
+FieldSakshi AI helps field teams collect observations and evidence, review discrepancies and track decisions. The **connected pilot** uses Supabase accounts and a local FastAPI server. The **interactive demo** uses fictional data and simulated workflows.
 
 ## Connected pilot
 
-See [the implementation checklist](CONNECTED.md) for setup, verified workflows and limitations. Open /#/connected via FastAPI for real accounts. The following sections describe the separate local demo.
+The pilot supports field workers, supervisors, experts, operations managers and administrators. See [Connected setup and access](CONNECTED.md) for invitations, database configuration and role permissions. Use fictional data for testing. Keep passwords, private keys and recordings out of Git.
 
-## Worker assistant update
+### Local AI and voice updates
+
+- **Ollama assistant** reviews saved assignment answers for missing information. Workers review suggestions before changing the record. Image review requires a compatible local model configured with `FIELDSAKSHI_VISION_MODEL`.
+- **Whisper dictation** supports English, Telugu and Hindi. Audio is sent to the local server for transcription. Sign-in and assignment access checks still require Supabase connectivity.
+- **Drafts** stay separate by checkpoint and language while the assignment is open. Switching back restores the corresponding transcript. Save your observation before leaving the page.
+- **Accuracy remains under evaluation.** All five live sample requests returned transcripts. English matched the sample exactly. Telugu and Hindi used the expected scripts but contained wording errors. Some generated recordings also had pronunciation issues. Check names, numbers and negations against the original speech before saving.
+
+### Run on Windows
+
+Use Node.js 22, npm and Python 3.11. From the repository root in PowerShell, build the frontend and install the API dependencies.
+
+```powershell
+npm install
+npm run build
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r api/requirements.txt
+```
+
+For local AI, install Ollama and run `ollama pull nemotron-3-nano:4b`, or set `FIELDSAKSHI_MODEL` to an installed text model. Manual entry remains available without Ollama.
+
+For dictation, run the base setup first. The second command installs and verifies Whisper Large V3 Turbo for Telugu and Hindi. English continues to use Base. Downloads require internet access. On Windows, the default speech directory is `D:\Field Sakshi\speech`. If needed, set `FIELDSAKSHI_SPEECH_DIR` to a writable absolute path before both setup and startup.
+
+```powershell
+.\.venv\Scripts\python.exe setup_speech.py
+.\.venv\Scripts\python.exe setup_speech.py --indic
+```
+
+Start the pilot. This example uses port 3002. Omit the first line for the default port 3000 in a fresh shell.
+
+```powershell
+$env:FIELDSAKSHI_PORT = "3002"
+.\.venv\Scripts\python.exe start_pilot.py
+```
+
+Open [the connected workspace](http://localhost:3002/#/connected). Rebuild after frontend changes and restart FastAPI after backend changes.
+
+### Try dictation
+
+1. Sign in as a field worker and open **Assignments**. Choose an assigned, active or returned task. Closed tasks are read-only.
+2. Select **Spoken language** and **Target checkpoint**. Click **Dictate observation** and allow microphone access.
+3. Speak for up to 60 seconds, then choose **Stop and transcribe**. Review and correct the text.
+4. Choose **Append to observation**, then **Save observation**. Refresh the assignment to verify the saved text.
+
+### Developer checks
+
+Run `npm test` for the JavaScript tests and `.\.venv\Scripts\python.exe -m unittest api.test_api` for the API tests. The latest run passed 14 JavaScript tests, five API tests and the production build. The connected browser test (`node connected-browser.mjs`) simulates authentication and transcription, so it checks the interface without measuring speech accuracy.
+
+## Interactive demo
+
+### Worker assistant
 
 See FIELD_ASSISTANT.md for the current feature review and implementation plan. Use Explore Demo → Field Worker → AI Field Assistant → FS-2027-0050 to test a custom assignment. Use synthetic input only. Checkpoint media and pending answers are stored locally in IndexedDB. Use Demo Lab → Reset demo data to clear the selected organisation’s device records.
 
-## Open immediately
+### Open immediately
 
 For the standalone download, open FieldSakshi-Assistant.html in Chrome. For a Git checkout, use the development commands below. No network or API keys are needed for the snapshot. Only use fictional data. Local storage persists in the current browser. Use the same tab for every handoff. Reset demo data in Demo Lab to restore sample tasks for the current organisation.
 
-## Run the editable React project
+### Run the editable React project
 
 Use Node 22 and npm. From the extracted folder run:
 
@@ -23,7 +72,7 @@ Use Node 22 and npm. From the extracted folder run:
 
 Open the printed URL. npm run build creates dist. The standalone snapshot does not update when source changes. The development machine used cached dependencies because registry DNS was unavailable. A fresh online installation remains unverified.
 
-## Main demonstration
+### Main demonstration
 
 1. Explore Interactive Demo opens Priya’s supervisor overview. Open demo task FS-2027-0042. Continue as Ravi.
 2. Start the survey, simulate speech, stop and confirm the transcript. Capture the blurred sample, retake and record 30 × 20 feet.
@@ -32,15 +81,11 @@ Open the printed URL. npm run build creates dist. The standalone snapshot does n
 5. Generate the dossier. In Completion review, select both declaration boxes. Use Report preview or Download JSON and submit.
 6. Continue as supervisor, refer to the expert, continue as Arjun and enter a fictional review. Return to Priya and close the documentation. Switch to operations or administration for charts or audit history.
 
-## Custom workflow
+### Custom workflow
 
 Use Demo Mode to select Organisation Administrator. Create a template, publish the authorised demo version, add steps in Checklist Builder and preview the worker view. Switch to Supervisor → Create Task. Assign to Ravi and pick that template. The assignment stores its own snapshot. The worker sees the configured steps. For numeric rules use a field name equal to a checkpoint label. Enter dropdown options as comma-separated labels.
 
-## Developer checks
-
-Use npm test for the eight model checks. With Chrome installed, npm run verify builds and runs all test suites. Browser checks use local ports 4193, 4231 and 4238.
-
-## Storage and simulation limits
+## Demo storage and simulation limits
 
 The general sample uploader uses in-memory previews. Configurable checkpoints can persist selected files and optional microphone recordings locally. Metadata, fictional profile fields and observations stay in browser storage. The general sample uploader loses previews on refresh. Clearing site data removes the local workspace. No passwords are saved. Speech recognition, OCR, image verification, stress cases, AI decisions and networking are scripted. This system cannot certify safety or grant professional approvals.
 
