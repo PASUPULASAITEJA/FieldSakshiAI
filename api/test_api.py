@@ -75,6 +75,22 @@ class Workflow(unittest.TestCase):
                 speech.return_value={'text':'Test observation'}
                 result=client.post(url,content=buf.getvalue(),headers=headers)
                 self.assertEqual(result.status_code,expected)
-            speech.assert_called_once_with(buf.getvalue())
+            speech.assert_called_once_with(buf.getvalue(), "en")
+            for language in ("en", "te", "hi"):
+                res = client.post(url, params={"language":language}, content=buf.getvalue(), headers=headers)
+                self.assertEqual(res.status_code, 200)
+                speech.assert_called_with(buf.getvalue(), language)
+            speech.reset_mock()
+            self.assertEqual(client.post(url+"?language=xx", content=buf.getvalue(), headers=headers).status_code,422)
+            speech.assert_not_called()
             self.assertEqual(client.post(url,content=b'bad',headers=headers).status_code,422)
             self.assertEqual(client.post(url,content=bytes(1920045),headers=headers).status_code,413)
+
+    def test_script_validation(self):
+        from api.speech import check_script
+        from fastapi import HTTPException
+        for code,sample in [('te','నీటి పంపు'),('hi','पानी का पंप')]:
+            check_script(sample,code)
+            for bad in ['پانی کا پمپ','Hello hello','పంపు పంపు పంపు పంపు']:
+                with self.assertRaises(HTTPException):
+                    check_script(bad,code)

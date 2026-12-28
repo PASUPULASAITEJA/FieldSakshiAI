@@ -177,7 +177,7 @@ from starlette.concurrency import run_in_threadpool
 
 
 @app.post("/api/transcribe/{task_id}")
-async def speech(task_id: UUID, request: Request, token: HTTPAuthorizationCredentials = Depends(HTTPBearer())):
+async def speech(task_id: UUID, request: Request, language: Literal["en", "te", "hi"] = "en", token: HTTPAuthorizationCredentials = Depends(HTTPBearer())):
     headers = {"apikey": KEY, "Authorization": "Bearer " + token.credentials}
     try:
         async with httpx.AsyncClient(timeout=15) as client:
@@ -200,7 +200,7 @@ async def speech(task_id: UUID, request: Request, token: HTTPAuthorizationCreden
         data.extend(chunk)
     if len(data)<46 or data[:4]!=b"RIFF" or data[8:16]!=b"WAVEfmt " or data[36:40]!=b"data" or data[20:22]!=bytes([1,0]):
         raise HTTPException(422, "Invalid WAV recording.")
-    return await run_in_threadpool(transcribe, bytes(data))
+    return await run_in_threadpool(transcribe, bytes(data), language)
 
 
 dist = Path(__file__).resolve().parents[1] / "dist"
