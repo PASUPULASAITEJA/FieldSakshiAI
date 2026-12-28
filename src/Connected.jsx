@@ -49,7 +49,7 @@ export default function Connected(){
   if(Date.now()/1000>s.expires_at-60){
    s=session.current=await auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token})
   }
-  if(payload.action==='transcribe')return request('/api/transcribe/'+payload.task,{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'audio/wav'},body:payload.audio})
+  if(payload.action==='transcribe')return request('/api/transcribe/'+payload.task+'?language='+encodeURIComponent(payload.language),{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'audio/wav'},body:payload.audio})
   if(payload.action==='assist'){
    const {task,image}=payload
    return request('/api/assist',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({task,image})})

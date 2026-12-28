@@ -11,7 +11,13 @@ function wav(samples){
 }
 
 export default function Dictation({task,command,insert}){
- const [step,S]=useState(1),[text,T]=useState(''),[mode,M]=useState('idle'),[error,E]=useState('')
+ const [language,setLanguage]=useState('en')
+ const [step,S]=useState(1),[drafts,setDrafts]=useState({}),[mode,M]=useState('idle'),[error,E]=useState('')
+ const draftKey=step+':'+language
+ const text=drafts[draftKey]??''
+ function T(value){
+  setDrafts(previous=>({...previous,[draftKey]:typeof value==='function'?value(previous[draftKey]??''):value}))
+ }
  const sending=useRef(false),paused=useRef(false)
  const recognized=useRef(false)
  const current=useRef(null),alive=useRef(true),pending=useRef([])
@@ -22,7 +28,7 @@ export default function Dictation({task,command,insert}){
   E('')
   while(pending.current.length&&alive.current){
    try{
-    const r=await command({action:'transcribe',task:task.id,audio:pending.current[0]})
+    const r=await command({action:'transcribe',language,task:task.id,audio:pending.current[0]})
     recognized.current=true
     if(alive.current)E('')
     pending.current.shift()
@@ -75,12 +81,18 @@ export default function Dictation({task,command,insert}){
    timer=setTimeout(()=>stop(),60000);M('recording')
   }catch{stream?.getTracks().forEach(t=>t.stop());ctx?.close();E('Microphone unavailable. Check permission or type the observation.');M('idle')}
  }
- return <section className="fs-note"><b>English dictation · Whisper</b>
+ return <section className="fs-note"><b>Voice dictation · Whisper</b>
  <small>Record up to 60 seconds. Audio goes to the local server for transcription in short segments. Review the draft before saving.</small>
- <label>Target checkpoint<select value={step} disabled={mode!=='idle'} onChange={e=>S(+e.target.value)}>{task.steps.map((s,i)=><option key={i} value={i+1}>{i+1}. {s}</option>)}</select></label>
+ <label>Spoken language<select value={language} disabled={mode!=='idle'||!!pending.current.length} onChange={e=>{setLanguage(e.target.value);E('')}}>
+  <option value="en">English</option>
+  <option value="te" lang="te">తెలుగు (Telugu)</option>
+  <option value="hi" lang="hi">हिन्दी (Hindi)</option>
+ </select></label>
+ <label>Target checkpoint<select value={step} disabled={mode!=='idle'||!!pending.current.length} onChange={e=>{S(+e.target.value);E('')}}>{task.steps.map((s,i)=><option key={i} value={i+1}>{i+1}. {s}</option>)}</select></label>
+ {Object.keys(drafts).some(key=>key!==draftKey&&drafts[key])&&<small>Other drafts are kept separately. Switch back to their checkpoint and language to review them.</small>}
  <div className="row">{mode==='recording'?<button type="button" onClick={()=>current.current.stop()}>Stop and transcribe</button>:<button type="button" disabled={mode!=='idle'||!!pending.current.length} onClick={start}>{mode==='idle'?'Dictate observation':mode==='starting'?'Starting microphone…':'Transcribing…'}</button>}
  {mode==='idle'&&error&&pending.current.length>0&&<><button onClick={()=>{paused.current=false;M('transcribing');send()}}>Retry transcription</button><button onClick={()=>{pending.current=[];paused.current=false;E('')}}>Discard audio</button></>}</div>
  {error&&<p role="alert">{error}</p>}
- {text&&<><label>Review transcript<textarea value={text} onChange={e=>T(e.target.value)}/></label><button disabled={mode!=='idle'} onClick={()=>{if(insert(step,text))T('');else E('Observation would exceed 4,000 characters. Shorten the draft.')}}>Append to observation</button></>}
+ {text&&<><label>Review transcript<textarea dir="auto" value={text} onChange={e=>T(e.target.value)}/></label><button disabled={mode!=='idle'} onClick={()=>{if(insert(step,text))T('');else E('Observation would exceed 4,000 characters. Shorten the draft.')}}>Append to observation</button></>}
  </section>
 }
