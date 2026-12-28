@@ -30,20 +30,38 @@ try{
  await page.getByText('Sign in',{exact:true}).click()
  await page.getByRole('heading',{name:'Field worker dashboard'}).waitFor()
  await page.getByRole('button',{name:'Assignments',exact:true}).click()
+ const language=page.getByRole('combobox',{name:'Spoken language'})
+ assert.equal(await language.inputValue(),'en')
+ const samples={en:'Spoken test',te:'నీటి పంపు',hi:'पानी का पंप'}
+ let expected='en'
  let chunks=0
  await page.route('**/api/transcribe/*',r=>{
   const b=r.request().postDataBuffer()
   assert.equal(b.toString('ascii',0,4),'RIFF')
   assert.equal(b.readUInt32LE(24),16000)
   assert.equal(b.readUInt16LE(22),1)
+  assert.equal(new URL(r.request().url()).searchParams.get('language'),expected)
   chunks++
-  return r.fulfill({json:{text:'Spoken test'}})
+  return r.fulfill({json:{text:samples[expected]}})
  })
+ for(expected of Object.keys(samples)){
+ await language.selectOption(expected)
  await page.getByText('Dictate observation').click()
  await page.getByLabel('Review transcript').waitFor({timeout:22000})
+ assert.ok(await language.isDisabled())
  await page.getByText('Stop and transcribe').click()
+ const review=page.getByLabel('Review transcript')
+ await page.getByText('Append to observation').waitFor()
+ await page.getByRole('button',{name:'Dictate observation'}).waitFor()
+ const before=await review.inputValue()
+ await language.selectOption(expected==='te'?'hi':'te')
+ assert.equal(await review.count(),0)
+ await language.selectOption(expected)
+ assert.equal(await review.inputValue(),before)
  await page.getByText('Append to observation').click()
- assert.ok(chunks>=1)
+ assert.ok((await page.locator('textarea').inputValue()).includes(samples[expected]))
+ }
+ assert.ok(chunks>=3)
  assert.match(await page.locator('textarea').inputValue(),/Spoken test/)
  assert.deepEqual(task.answers,{})
  await page.locator('textarea').fill('FS-01')

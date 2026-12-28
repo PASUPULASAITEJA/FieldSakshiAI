@@ -19,6 +19,19 @@ def main():
     os.environ.update(HF_HOME=str(ROOT/"hf"), HF_HUB_CACHE=str(ROOT/"hf/hub"),
                       HF_XET_CACHE=str(ROOT/"hf/xet"), PIP_NO_CACHE_DIR="1",
                       PYTHONDONTWRITEBYTECODE="1", PIP_DISABLE_PIP_VERSION_CHECK="1")
+    if "--indic" in sys.argv:
+        activate()
+        from faster_whisper import WhisperModel
+        from faster_whisper.utils import download_model
+        path = ROOT / "large-v3-turbo"
+        if not (path / ".verified").exists():
+            download_model("large-v3-turbo", output_dir=str(path))
+        model = WhisperModel(str(path), device="cpu", compute_type="int8", local_files_only=True)
+        if not {"te", "hi"}.issubset(model.supported_languages):
+            raise RuntimeError("Missing Telugu or Hindi support")
+        (path / ".verified").touch()
+        print("Multilingual model ready")
+        return
     print("Installing speech components in", ROOT, flush=True)
     req = Path(__file__).resolve().parent / "api/requirements-speech.txt"
     subprocess.run([sys.executable, "-B", "-s", "-m", "pip", "install", "--no-cache-dir",
