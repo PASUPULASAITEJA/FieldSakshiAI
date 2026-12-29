@@ -6,10 +6,14 @@ FieldSakshi AI helps field teams collect observations and evidence, review discr
 
 The pilot supports field workers, supervisors, experts, operations managers and administrators. See [Connected setup and access](CONNECTED.md) for invitations, database configuration and role permissions. Use fictional data for testing. Keep passwords, private keys and recordings out of Git.
 
+### Phase 1 pause · 29 December 2026, 19:29 IST
+
+Task 3 (multilingual dictation) remains open. The Worker test confirmed that corrected text in all three languages survived append, save and a fresh sign-in. The latest read-only run at 19:26:43 IST returned nine drafts from nine recordings. Recognition still needs human review, especially for names, measurements and safety instructions. [Results and remaining work](CONNECTED.md#indicconformer-setup). Task 4 has not started.
+
 ### Local AI and voice updates
 
 - **Ollama assistant** reviews saved assignment answers for missing information. Workers review suggestions before changing the record. Image review requires a compatible local model configured with `FIELDSAKSHI_VISION_MODEL`.
-- **Whisper dictation** supports English, Telugu and Hindi. Audio is sent to the local server for transcription. Sign-in and assignment access checks still require Supabase connectivity.
+- **Local dictation** supports English, Telugu and Hindi. Audio is sent to the local server for transcription. Sign-in and assignment access checks still require Supabase connectivity.
 - **Drafts** stay separate by checkpoint and language while the assignment is open. Switching back restores the corresponding transcript. Save your observation before leaving the page.
 - **Accuracy remains under evaluation.** All five live sample requests returned transcripts. English matched the sample exactly. Telugu and Hindi used the expected scripts but contained wording errors. Some generated recordings also had pronunciation issues. Check names, numbers and negations against the original speech before saving.
 
@@ -26,7 +30,7 @@ python -m venv .venv
 
 For local AI, install Ollama and run `ollama pull nemotron-3-nano:4b`, or set `FIELDSAKSHI_MODEL` to an installed text model. Manual entry remains available without Ollama.
 
-For dictation, run the base setup first. The second command installs and verifies Whisper Large V3 Turbo for Telugu and Hindi. English continues to use Base. Downloads require internet access. On Windows, the default speech directory is `D:\Field Sakshi\speech`. If needed, set `FIELDSAKSHI_SPEECH_DIR` to a writable absolute path before both setup and startup.
+For dictation, run the base setup first. The second command installs and verifies Whisper Large V3 Turbo for multilingual fallback. English uses verified Turbo when available and Base otherwise. For Telugu and Hindi, see [IndicConformer setup](CONNECTED.md#indicconformer-setup). Downloads require internet access. On Windows, the default speech directory is `D:\Field Sakshi\speech`. If needed, set `FIELDSAKSHI_SPEECH_DIR` to a writable absolute path before both setup and startup.
 
 ```powershell
 .\.venv\Scripts\python.exe setup_speech.py

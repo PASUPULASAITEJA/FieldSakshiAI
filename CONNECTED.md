@@ -61,3 +61,26 @@ Attachments are private PostgreSQL bytea records, limited to ten per assignment 
 ## Optional AI
 
 Set FIELDSAKSHI_MODEL and FIELDSAKSHI_VISION_MODEL to locally installed Ollama model names before launching start_pilot.py. Use a vision-capable local model for images. Restart the Python process after changing server code or configuration. The app sends only saved checkpoint text or one selected image to the server's local Ollama endpoint on request. Keep cloud inference disabled. Suggestions do not change answers, approvals or task state. An unavailable model leaves the manual workflow usable.
+
+## IndicConformer setup
+
+Keep model files outside the checkout. After the Whisper setup, place these files from the [pinned community INT8 conversion](https://huggingface.co/atharva-again/indic-conformer-600m-quantized/tree/24161a9b14e6c8f48b4ccc58356e1eb34ad659ae) under the speech directory configured by `FIELDSAKSHI_SPEECH_DIR` and restart the API.
+
+- `indic-conformer/config/vocab.json`
+- `indic-conformer/config/language_masks.json`
+- `indic-conformer/onnx/encoder_quantized_int8.onnx`
+- `indic-conformer/onnx/ctc_decoder_quantized_int8.onnx`
+
+The CTC decoder file enables local IndicConformer for Telugu and Hindi. Incomplete installations can return 503. Without the decoder these languages require verified Whisper Large V3 Turbo. English prefers verified Turbo and otherwise uses Base. Audio is sent to the local API when recording stops. Supabase still verifies assignment access. Check the draft before appending, then save the observation.
+
+### Worker regression · 29 December 2026 IST
+
+At 19:03:25, a separate test edited drafts using reference text, appended all three to a test checkpoint and verified persistence after reload and sign-in. The 19:26:43 run tested raw recognition only. All nine Google FLEURS clips returned HTTP 200. Scores count word edits after Unicode normalization, case folding to lowercase and punctuation removal. Written numbers and digits remain distinct.
+
+| Language | Word edits / reference words | Word error rate |
+|---|---:|---:|
+| English | 5 / 33 | 15.2% |
+| Telugu | 6 / 32 | 18.8% |
+| Hindi | 17 / 62 | 27.4% |
+
+The sample contains only three clips per language. All exceed the proposed 10% limit. Next, investigate proper names and word boundaries, check numeric equivalence separately and test representative field instructions for critical errors before closing Task 3.
