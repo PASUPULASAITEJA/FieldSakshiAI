@@ -63,7 +63,7 @@ export default function Dictation({task,command,insert}){
     source.disconnect();processor.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()
     current.current=null
     if(!upload)return
-    if(count<4800){E('Record at least a second of speech.');M('idle');return}
+    if(count<16000){E('Record at least a second of speech.');M('idle');return}
     M(paused.current?'idle':'transcribing');enqueue()
    }
    current.current={stop}
@@ -71,18 +71,13 @@ export default function Dictation({task,command,insert}){
     const a=e.inputBuffer.getChannelData(0).subarray(0,data.length-count)
     data.set(a,count);count+=a.length
     if(count===data.length){stop();return}
-    const span=count-offset
-    if(span>=16000*5){
-     const power=a.reduce((n,v)=>n+v*v,0)/a.length
-     if(power<0.00015||span>=16000*12)enqueue()
-    }
    }
    source.connect(processor);processor.connect(ctx.destination)
    timer=setTimeout(()=>stop(),60000);M('recording')
   }catch{stream?.getTracks().forEach(t=>t.stop());ctx?.close();E('Microphone unavailable. Check permission or type the observation.');M('idle')}
  }
  return <section className="fs-note"><b>Voice dictation · Whisper</b>
- <small>Record up to 60 seconds. Audio goes to the local server for transcription in short segments. Review the draft before saving.</small>
+ <small>Record up to 60 seconds. Audio goes to the local server for transcription when you stop recording. Review the draft before saving.</small>
  <label>Spoken language<select value={language} disabled={mode!=='idle'||!!pending.current.length} onChange={e=>{setLanguage(e.target.value);E('')}}>
   <option value="en">English</option>
   <option value="te" lang="te">తెలుగు (Telugu)</option>
