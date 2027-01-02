@@ -1,5 +1,6 @@
 """On-device speech transcription. Load the model only on the first request."""
 import io
+from api.field_text import draft, vocabulary
 from threading import Lock
 import os
 from api.speech_paths import MODEL, activate
@@ -81,8 +82,17 @@ def transcribe(audio, language="en"):
             if not text:
                 raise HTTPException(422,"No clear speech detected. Try again closer to the microphone.")
             check_script(text,language)
-            return {"text":text}
-        model = engine("indic" if language in ("te", "hi") or (MODEL.parent / "large-v3-turbo" / ".verified").is_file() else "en")
+            return draft(text, language)
+        upgraded = (MODEL.parent / "large-v3-turbo" / ".verified").is_file()
+        try:
+            model = engine("indic" if language in ("te","hi") or upgraded else "en")
+        except MemoryError:
+            if language != "en" or not upgraded:
+                raise
+            _loaded.clear()
+            model = None
+        if model is None:
+            model = engine("en")
         try:
             import av
             with av.open(io.BytesIO(audio),format="wav") as source:
@@ -93,14 +103,14 @@ def transcribe(audio, language="en"):
                     raise ValueError()
             segments, _ = model.transcribe(io.BytesIO(audio), language=language, task="transcribe", beam_size=5, temperature=0.0,
                                             vad_filter=True, condition_on_previous_text=False,
-                                            initial_prompt=None)
+                                            initial_prompt=None, **({"hotwords": vocabulary.get()} if language == "en" and vocabulary.get() else {}))
             text = " ".join(s.text.strip() for s in segments).strip()
         except (ValueError, RuntimeError, OSError, IndexError) as exc:
             raise HTTPException(422, "Audio could not be decoded. Record again.") from exc
         if not text:
             raise HTTPException(422, "No clear speech detected. Try again closer to the microphone.")
         check_script(text, language)
-        return {"text": text}
+        return draft(text, language)
     except MemoryError as exc:
         _loaded.clear()
         raise HTTPException(503, "Insufficient memory for speech. Close unused apps and retry or type the observation.") from exc

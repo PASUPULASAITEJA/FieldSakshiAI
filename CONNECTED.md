@@ -1,5 +1,7 @@
 # FieldSakshi connected pilot
 
+For this machine, use the [D-drive launcher](#reproducible-local-acceptance-tests) below. Its Ollama service is separate from the system default. The generic checkout instructions assume a separately configured model runtime.
+
 For a source checkout, run npm install and npm run build first. With Python 3.11 in the extracted project directory run
 
 ```powershell
@@ -43,7 +45,7 @@ Use synthetic data only. The signed-in dashboard uses membership from the server
 | Plan modules | Available in connected pilot | Remaining or limited |
 |---|---|---|
 | 1–4 | Public entry, email sign-in, invited membership, five dashboards | Self-service organization setup, password recovery, active member revocation |
-| 5–7 | Worker queue, guided text checkpoints, audio recording, private task files, image exposure and resolution warnings | No automated speech transcription. Hardware permissions vary. |
+| 5–7 | Worker queue, guided text checkpoints, local dictation, private task files, image exposure and resolution warnings | Speech requires separate local models and microphone permission. Accuracy varies. |
 | 8–10 | Optional local image transcription and answer review, numeric limits, reference comparisons, explicit exception notes | No PDF extraction, model evaluation or full policy editor |
 | 11–14 | JSON reports, CSV, browser print, correction loop, human escalation and closure, live counts | Expert access ends after review. No historic cost model. |
 | 15–17 | Team invitations, publishing, copying and archiving shared protocols, rule prefixes saved in assignment snapshots | No graphical rule editor or draft collaboration |
@@ -60,7 +62,50 @@ Attachments are private PostgreSQL bytea records, limited to ten per assignment 
 
 ## Optional AI
 
-Set FIELDSAKSHI_MODEL and FIELDSAKSHI_VISION_MODEL to locally installed Ollama model names before launching start_pilot.py. Use a vision-capable local model for images. Restart the Python process after changing server code or configuration. The app sends only saved checkpoint text or one selected image to the server's local Ollama endpoint on request. Keep cloud inference disabled. Suggestions do not change answers, approvals or task state. An unavailable model leaves the manual workflow usable.
+Set FIELDSAKSHI_MODEL and FIELDSAKSHI_VISION_MODEL to installed local Ollama models before launching start_pilot.py. Use a vision model for images and keep cloud inference disabled. Restart after server changes. Review sends saved checkpoint text or a selected image to local Ollama. Manual work remains available without AI.
+
+### Worker questions and practice
+
+In Assignments, open Ask Sakshi on an assigned, active or returned job. Try “What is missing?” then “What was saved here?” The chat retains six turns per assignment revision in tab memory, including after closing the panel. Clear chat, sign out or reload to discard them. POST /api/chat reloads the caller's worker scope through field_command, rejects stale revisions and sends the title, state, checkpoint labels, selection, question and up to three earlier questions with checkpoint numbers to local Ollama. The model selects an intent and checkpoint. FastAPI renders facts from the saved record. Chat has no write or approval commands. Check the selected checkpoint because intent recognition can be wrong. Long checklists may exceed the context limit.
+
+Demo examples contains 30 editable samples across construction, agriculture, solar energy, telecommunications, manufacturing, insurance, healthcare, logistics, electrical maintenance and water infrastructure. Choose English, Telugu or Hindi. Practice edits disappear on close. Real dictation still uses /api/transcribe and the installed speech runtime. Review, append and save separately. Speech training is deferred.
+
+Run `python -m unittest discover -s api` for the API tests and `node connected-browser.mjs` after building for the simulated worker workflow. These checks do not establish live model quality or production access.
+
+### Local document and image review
+
+For Tasks 5–9, use the existing worker, operations, supervisor, expert and administrator accounts. Assignment access comes from the caller's workflow scope. The admin dashboard uses counts. Operations can track exceptions, supervisors can return or escalate them and experts can review escalated work. Only workers on editable assignments have chat. Review findings never trigger a decision automatically.
+
+For document search, attach a trusted synthetic text PDF or UTF-8 TXT procedure and select it under Answer source. Configure FIELDSAKSHI_EMBED_MODEL with a locally installed Ollama embedding model (default nomic-embed-text). The server checks the file against the assignment, extracts up to 24 pages and 48 overlapping passages, then embeds them and the question on demand. The closest passage above the 0.45 cosine threshold appears with filename, page and normalized character offset. This threshold has not been calibrated. No persistent index or scanned-PDF OCR is provided. An attachment is not proof that a procedure is approved. Use synthetic inputs only. PDF parsing is not sandboxed.
+
+Local AI assistant can inspect one authorized JPEG, PNG or WebP. Verify the suggested equipment, visible features, OCR and quality warnings against the original. Retake unclear images. Configured numeric, range, match and attachment checks now run on drafts. An attachment rule checks presence at assignment level. Record genuine discrepancies with EXCEPTION: and a detailed explanation for human review. Browser checks do not enforce database constraints.
+
+For the D-drive pilot, keep OLLAMA_MODELS, temporary directories, package caches and application dependencies on D. Verify the running Ollama service uses that location before inference. No models ship with the app.
+
+## Reproducible local acceptance tests
+
+Use PowerShell in the D-drive checkout. The launcher expects the pinned Python packages in .deps, Vite and Playwright in this checkout or its D-drive parent, Chrome and Ollama. The disposable database test uses @electric-sql/pglite 0.6.4. No Supabase credentials are needed for the local tests.
+
+1. Run `./pilot-d.ps1 serve` in a separate terminal. It uses loopback port 11449, CPU inference, D-drive model storage, and disables cloud inference. Keep the regular Ollama instance separate.
+2. Run `./pilot-d.ps1 check` to check the text, embedding and vision weights. It checks the local manifest, model path reported by Ollama and weight size. It does not download missing models.
+3. Run `./pilot-d.ps1 test` for Python tests, the Vite build, Node tests, the integrated worker journey and simulated UI regression. Ports 4296 and 4282 must be free. The model names are qwen2.5:0.5b, all-minilm:latest and qwen3-vl:2b.
+4. Use `./pilot-d.ps1 start` only for the connected application. This mode uses the configured Supabase project. Signing in can claim an invitation. Keep production access separate from the disposable tests.
+
+The integration fixture executes the repository migrations and SQL tests in ephemeral PostgreSQL. It substitutes a minimal auth schema, synthetic tokens and a loopback RPC adapter. The assignments, version checks, role transitions and attachment permissions run in PostgreSQL. The fixture does not validate hosted sign-in, token refresh, real organization provisioning, hosted policies or sustained concurrent load. Run `npm run test:postgres` for the SQL suites alone.
+
+The worker assistant resolves explicit checkpoint numbers and follow-ups against the selected assignment. Check values against the original evidence. Chat results and visual interpretations are advisory. A human remains responsible for decisions. Before broader use, evaluate on representative material, review retention and access controls, isolate untrusted document parsing, and verify latency and concurrency on the target hardware.
+
+### Local verification on 2 January 2027
+
+The D-drive acceptance run passed 16 Python tests, 15 JavaScript tests, both PostgreSQL suites, the browser integration test and the simulated connected UI suite. The separate smoke, journey, access and field browser scripts passed. Vite built the production assets with a 922.40 kB main JavaScript chunk warning. The FastAPI test client reported an httpx deprecation warning.
+
+In the integrated test, a worker saved SITE-72. The assistant selected the next checkpoint, retrieved the first saved value on request, repeated it on follow-up, reported progress and declined approval. Local embeddings retrieved the pump procedure from page 2 of a two-page synthetic PDF. The vision model read WATER PUMP and P4286 from a generated text label. This checks OCR on one clean sample. It does not establish recognition of equipment from geometry, hard-to-read labels or field conditions.
+
+The supervisor escalated a documented exception, the expert reviewed it and the supervisor closed the task. The suite also checked invalid and unauthorized tokens, stale revisions, restricted images and removal of expert access. The synthetic identity adapter does not exercise hosted Supabase Auth. The larger model previously failed under memory pressure. The tested CPU profile now limits vision context to 2,048 tokens, batches to 64 and threads to four. It unloads vision weights after inspection. Expect cold starts and verify resource limits before accepting concurrent requests.
+
+### Guided walkthrough
+
+Use `./pilot-d.ps1 show` with the D-drive server running. The visible tour completed the five-role workflow. The later interactive OCR request and its separate GPU retry failed. The successful label test above applies to the isolated acceptance run only.
 
 ## IndicConformer setup
 

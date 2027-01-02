@@ -1,7 +1,9 @@
 export function problem(step,value,answers,files){
  const v=String(value??'').trim()
  if(!v)return 'Observation required'
- if(/^EXCEPTION: .{10,}/.test(v))return ''
+ if(v.startsWith('EXCEPTION:')){
+  return /^EXCEPTION: /u.test(v)&&Array.from(v.slice(11).trim()).length>=10?'':'Explain the exception in at least 10 characters after EXCEPTION: '
+ }
  if(step.startsWith('[evidence] ')&&!files.length)return 'Attach a file to this assignment.'
  const range=step.match(/^\[range:(-?\d+\.?\d*):(-?\d+\.?\d*)\] /)
  if(range||step.startsWith('[number] ')){

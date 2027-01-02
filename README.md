@@ -6,9 +6,19 @@ FieldSakshi AI helps field teams collect observations and evidence, review discr
 
 The pilot supports field workers, supervisors, experts, operations managers and administrators. See [Connected setup and access](CONNECTED.md) for invitations, database configuration and role permissions. Use fictional data for testing. Keep passwords, private keys and recordings out of Git.
 
-### Phase 1 pause · 29 December 2026, 19:29 IST
+### Phase 1 local acceptance · 2 January 2027
 
-Task 3 (multilingual dictation) remains open. The Worker test confirmed that corrected text in all three languages survived append, save and a fresh sign-in. The latest read-only run at 19:26:43 IST returned nine drafts from nine recordings. Recognition still needs human review, especially for names, measurements and safety instructions. [Results and remaining work](CONNECTED.md#indicconformer-setup). Task 4 has not started.
+Tasks 5–9 add tab-only conversation memory, cited PDF/TXT excerpts, image review, draft protocol checks and role-specific follow-up. See [setup and limits](CONNECTED.md#local-document-and-image-review).
+
+On the prepared D-drive checkout, run `./pilot-d.ps1 serve` and use a second PowerShell window for `./pilot-d.ps1 test`. The [local acceptance suite](CONNECTED.md#reproducible-local-acceptance-tests) uses real Ollama models, the production frontend and disposable PostgreSQL with synthetic sign-in identities. Hosted authentication, real field accuracy and concurrent production workloads remain unverified. Speech training and accuracy work are deferred.
+
+### Watch the live walkthrough
+
+With the D-drive Ollama server running, use `./pilot-d.ps1 show` to open a separate Chrome window with a guided tour. It uses sample accounts and disposable records on port 4296. Use Pause and Resume in the caption bar. After the tour, explore the second worker assignment. Close the window to end the session and discard its records. Avoid starting the acceptance suite while this window is open because it uses the same port.
+
+As a worker, open Assignments and choose an editable assignment. **Demo examples** provides editable practice text across ten industries in English, Telugu and Hindi. Close the panel to discard edits. Use **Voice dictation** for a recording and review its transcript separately. **Ask Sakshi** answers questions about saved progress, missing checkpoints and recorded observations using local Ollama. Unsaved drafts stay out of chat.
+
+The five-role walkthrough uses synthetic sign-in identities and disposable PostgreSQL. Local chat, follow-ups, PDF citations, validation and review handoffs worked in the visible tour. The equipment label passed OCR in the isolated acceptance suite, but both the visible tour and its GPU retry returned an image processing error. Keep manual review available. This pilot still needs field and production verification.
 
 ### Local AI and voice updates
 
@@ -55,7 +65,7 @@ Open [the connected workspace](http://localhost:3002/#/connected). Rebuild after
 
 ### Developer checks
 
-Run `npm test` for the JavaScript tests and `.\.venv\Scripts\python.exe -m unittest api.test_api` for the API tests. The latest run passed 14 JavaScript tests, five API tests and the production build. The connected browser test (`node connected-browser.mjs`) simulates authentication and transcription, so it checks the interface without measuring speech accuracy.
+Run `npm test` and `python -m unittest discover -s api` with the API dependencies installed. The local acceptance run passed 15 JavaScript tests, 16 Python tests, both SQL suites and the production build. The browser regression in `connected-browser.mjs` uses simulated services. The separate integration suite runs local Ollama, FastAPI and disposable PostgreSQL.
 
 ## Interactive demo
 

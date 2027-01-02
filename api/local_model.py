@@ -5,7 +5,8 @@ import subprocess
 import time
 import httpx
 
-BASE = "http://127.0.0.1:11434"
+PORT = int(os.getenv("FIELDSAKSHI_OLLAMA_PORT", "11434"))
+BASE = f"http://127.0.0.1:{PORT}"
 DEFAULT = "nemotron-3-nano:4b"
 
 
@@ -46,6 +47,6 @@ def ensure_running():
     print("Installed Ollama models:", ", ".join(models))
     if "FIELDSAKSHI_MODEL" not in os.environ:
         os.environ["FIELDSAKSHI_MODEL"] = next(
-            (name for name in (DEFAULT, "qwen3:8b") if name in models), "")
+            (name for name in (DEFAULT, "qwen3:8b", "qwen2.5:0.5b") if name in models), "")
     print("FieldSakshi model:", os.environ["FIELDSAKSHI_MODEL"] or "No supported model")
     return process

@@ -1,6 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {problem,validateSteps} from './src/validation.js'
+test('exceptions require a meaningful note even on plain checkpoints',()=>{
+ for(const value of ['EXCEPTION:','EXCEPTION: short','EXCEPTION:          x']){
+  assert.ok(problem('Observation',value,{},[]))
+ }
+ assert.equal(problem('Observation','EXCEPTION: unreadable serial number',{},[]),'')
+})
 test('numeric limits, exact reference and evidence',()=>{
  assert.equal(problem('[range:0:100] score','100',{},[]),'')
  assert.ok(problem('[range:0:100] score','101',{},[]))

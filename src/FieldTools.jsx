@@ -48,6 +48,6 @@ export function Media({attach}){
   }catch{M('Cannot preview this image. Check the original file.')}
  }
  return <><form onSubmit={e=>{e.preventDefault();const f=e.target;attach(f.elements.media.files[0],()=>{f.reset();M('')})}}>
- <label>Photo, document or audio · 2 MiB maximum<input type="file" name="media" required accept="image/jpeg,image/png,image/webp,application/pdf,audio/*" onChange={e=>inspect(e.target.files[0])}/></label>
+ <label>Photo, document or audio · 2 MiB maximum<input type="file" name="media" required accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,audio/*" onChange={e=>inspect(e.target.files[0])}/></label>
  {msg&&<small>{msg}</small>}<button>Attach evidence</button></form><Recorder onReady={attach}/></>
 }

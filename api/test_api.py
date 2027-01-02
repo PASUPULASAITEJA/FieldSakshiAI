@@ -31,7 +31,7 @@ class Workflow(unittest.TestCase):
             post.return_value = httpx.Response(200,json={"tasks":[]})
             self.assertEqual(client.post('/api/assist',json=body,headers=auth).status_code,403)
             self.assertEqual(post.call_count,1)
-            post.side_effect = [httpx.Response(200,json={"tasks":[{"id":task,"steps":["Reference"],"answers":{},"version":1}]}),
+            post.side_effect = [httpx.Response(200,json={"role":"worker","tasks":[{"id":task,"steps":["Reference"],"answers":{},"version":1}]}),
                                 httpx.Response(200,json={"response":'{"focus":1}' }, request=httpx.Request("POST","http://localhost"))]
             result=client.post('/api/assist',json=body,headers=auth)
             self.assertEqual(result.json(),{"suggestion":"Missing: Reference Suggested review: Reference","model":"local-test","version":1,"focus":1})
@@ -44,7 +44,7 @@ class Workflow(unittest.TestCase):
         with patch.dict("os.environ", {"FIELDSAKSHI_MODEL":"local-test"}), patch("httpx.AsyncClient.post") as post:
             def review(answers, output):
                 post.side_effect = [
-                    httpx.Response(200,json={"tasks":[{"id":task,"steps":["Case reference","Findings"],
+                    httpx.Response(200,json={"role":"worker","tasks":[{"id":task,"steps":["Case reference","Findings"],
                                                        "answers":answers,"version":9}]}),
                     httpx.Response(200,json={"response":output},request=httpx.Request("POST","http://localhost"))
                 ]

@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test:postgres": "node pilot-db.mjs --sql-only",
+    "test:integration": "node pilot-live.mjs",
     "test": "node --test model.test.js domain.test.js field.test.js validation.test.js",
     "smoke": "node smoke.mjs",
     "journeys": "node journeys.mjs",
@@ -22,6 +24,7 @@
     "react-is": "19.2.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "playwright": "1.62.0"
   }
 }

@@ -14,3 +14,9 @@ __pycache__/
 
 .speech-model/
 .speech-deps/
+*.credentials.xml
+my sakshi.md
+.ollama/
+*.gguf
+*.safetensors
+*.onnx

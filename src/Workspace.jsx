@@ -55,6 +55,11 @@ export function Workspace({data,user,page,go,busy,message,refresh,logout,childre
  {data.extraError&&<p role="alert">Workspace extras unavailable. Refresh to retry. Counts and files may be incomplete.</p>}
  <fieldset disabled={busy}>
  {page==='Overview'&&<>
+ <article><h3>Assistant review</h3>
+ {admin?<p>{counts.escalated||0} escalated · {counts.returned||0} returned. Review checklist rules and team permissions. Worker conversations and evidence are private.</p>:<>
+ <p>{{worker:'Open an assignment to ask about checkpoints or search attached procedures.',supervisor:'Review exceptions and verify image readings before deciding.',expert:'Check escalated evidence independently and record your assessment.',operations:'Track assignments with exceptions and coordinate follow-up.'}[role]}</p>
+ {tasks.filter(t=>Object.values(t.answers).some(v=>v.startsWith('EXCEPTION:'))).map(t=><button key={t.id} className="alt" onClick={()=>open(t)}>Review exception · {t.title}</button>)}
+ </>}</article>
  <section className="fs-hero"><div><small>{org}</small><h2>{admin?'Manage your team and field protocols':queue.length?queue.length+' '+(queue.length===1?'assignment needs':'assignments need')+' attention':'Your queue is clear'}</h2>
  <p>{({admin:'Authorize colleagues, publish checklists and review activity.',worker:'Record observations, attach evidence and submit for review.',supervisor:'Assign work, review submissions and refer exceptions.',expert:'Review referred evidence and record your professional opinion.',operations:'Track throughput and follow open assignments.'})[role]}</p></div>
  <button onClick={()=>go(menus[role][0])}>{menus[role][0]} →</button></section>

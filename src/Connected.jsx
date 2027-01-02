@@ -1,4 +1,5 @@
 import Dictation from './Dictation'
+import WorkerHelp from './WorkerHelp'
 import {Rules,Media} from './FieldTools'
 import {problem,validateSteps} from './validation'
 import {Workspace,download,csv,relevant} from './Workspace'
@@ -15,6 +16,7 @@ async function request(url,options){
 }
 
 export default function Connected(){
+ const memory=useRef(new Map())
  const session=useRef(null),config=useRef(null)
  const [data,set]=useState(null),[busy,wait]=useState(false),[message,tell]=useState('')
  const [signed,sign]=useState(false)
@@ -50,6 +52,10 @@ export default function Connected(){
    s=session.current=await auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token})
   }
   if(payload.action==='transcribe')return request('/api/transcribe/'+payload.task+'?language='+encodeURIComponent(payload.language),{method:'POST',headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'audio/wav'},body:payload.audio})
+  if(payload.action==='chat'){
+   const {action,...body}=payload
+   return request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(body)})
+  }
   if(payload.action==='assist'){
    const {task,image}=payload
    return request('/api/assist',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({task,image})})
@@ -81,7 +87,7 @@ export default function Connected(){
     payload.title=file.name.slice(0,150);delete payload.file
    }
    const result=await command(payload,true)
-   if(payload.action==='assist')return done(result)
+   if(['assist','chat'].includes(payload.action))return done(result)
    if(payload.action==='download'){
     const bytes=Uint8Array.from(atob(result.content),c=>c.charCodeAt(0))
     return download(/\.(pdf|png|jpe?g|webp|wav|mp3|m4a|ogg|webm)$/i.test(payload.name)?payload.name:'evidence-'+payload.id+'.bin',bytes,'application/octet-stream')
@@ -100,6 +106,7 @@ export default function Connected(){
  }
  function logout(){
   if(Object.keys(drafts).length&&!confirm('Discard unsaved observations and sign out?'))return
+  memory.current=new Map()
   updateDrafts({})
   go('Overview')
   const token=session.current?.access_token
@@ -189,15 +196,18 @@ export default function Connected(){
   </div>
   {page==='Reports'&&<button onClick={()=>csv('assignments',[['ID','Task','State','Revision','Updated'],...filtered.map(t=>[t.id,t.title,t.state,t.version,t.updated])])}>Export assignment CSV</button>}
   {!filtered.length&&<article>No matching assignments. Refresh to check for new work.</article>}
-  {filtered.map(t=><Assignment key={t.id} {...{t,role,submit,page,tools,open,drafts,updateDrafts,command}} files={data.files.filter(f=>f.task===t.id)} worker={data.workers?.find(w=>w.uid===t.worker)?.email}/>)}</>}
+  {filtered.map(t=><Assignment memory={memory.current} key={t.id} {...{t,role,submit,page,tools,open,drafts,updateDrafts,command}} files={data.files.filter(f=>f.task===t.id)} worker={data.workers?.find(w=>w.uid===t.worker)?.email}/>)}</>}
  </Workspace>
 }
-function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDrafts,command}){
+function Assignment({memory,t,role,submit,page,files,tools,worker,open,drafts,updateDrafts,command}){
  const [suggestion,show]=useState(null)
  function assist(image){
   show(null)
   tools({action:'assist',task:t.id,image},result=>{
-   if(image)return show({text:result.suggestion,version:t.version})
+   if(image){
+    if(result.version!==t.version)throw Error('Refresh before reviewing this image.')
+    return show({text:'Unverified · '+files.find(f=>f.id===image)?.name+' · '+result.suggestion,version:t.version})
+   }
    if(!Number.isInteger(result.focus)||!t.steps[result.focus-1])throw Error('Review unavailable. Restart the updated FieldSakshi server.')
    if(result.version!==t.version)throw Error('Assignment changed. Refresh before reviewing.')
    const flags=t.steps.flatMap((s,i)=>{
@@ -218,10 +228,19 @@ function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDra
   updateDrafts(next)
  }
  const errors=t.steps.map((s,i)=>problem(s,t.answers[i+1],t.answers,files))
- const exceptions=Object.values(t.answers).filter(v=>v.startsWith('EXCEPTION:'))
- const attrs={'data-id':t.id,'data-version':t.version,onSubmit:submit}
  const capture=role==='worker'&&['assigned','active','returned'].includes(t.state)
  const editing=capture&&page==='Assignments'
+ const findings=t.steps.flatMap((s,i)=>{
+  const value=editing?(draft[i+1]??t.answers[i+1]):t.answers[i+1]
+  if(!value)return []
+  const issue=problem(s,value,t.answers,files)
+  if(issue)return [s+' — '+issue+' Recheck the source or document the discrepancy.']
+  if(value.startsWith('EXCEPTION:'))return [s+' — human review needed. '+value.slice(10)]
+  return []
+ })
+ const exceptions=Object.values(t.answers).filter(v=>v.startsWith('EXCEPTION:'))
+ const attrs={'data-id':t.id,'data-version':t.version,onSubmit:submit}
+
  const decisions=role==='expert'&&t.state==='escalated'?['review']:role==='supervisor'&&['submitted','reviewed'].includes(t.state)?['return','escalate','close']:[]
  const saved=t.steps.filter((_,i)=>t.answers[i+1]).length
  const next=t.steps.findIndex((_,i)=>!t.answers[i+1])
@@ -229,14 +248,21 @@ function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDra
  const last=(t.history||[]).filter(e=>['return','escalate','review','close'].includes(e.action)).at(-1)
  return <article className="fs-record"><small>{t.id.slice(0,8)} · {t.state} · revision {t.version}</small><h3>{t.title}</h3>
  <small>{worker} · {saved}/{t.steps.length} checkpoints saved</small>
+ {findings.length>0&&<section className="fs-note" role="alert">
+ <b>Protocol checks · {editing?'includes unsaved edits':'saved observations'}</b>
+ <ul>{findings.map((finding,i)=><li key={i}>{finding}</li>)}</ul>
+ {editing&&<p>For a genuine discrepancy, enter EXCEPTION: followed by a detailed reason. Save and submit for supervisor review.</p>}
+ {decisions.includes('escalate')&&<p>Record a review note and choose Escalate for expert review or Return for corrections.</p>}
+ </section>}
  {exceptions.length>0&&<p className="fs-note" role="alert">Review required · {exceptions.length} reported exception(s). Check the observation notes before deciding.</p>}
  {last&&<p className="fs-note"><b>{last.action}</b> · {last.note}</p>}
  {editing&&<div className="fs-note"><b>Field guide</b><p>{next<0?'Review answers and evidence before submission.':'Next checkpoint · '+t.steps[next]}</p>
  <progress max={t.steps.length} value={saved}/><small>Save each observation before leaving. Flag uncertainty in your notes.</small></div>}
  {page==='Assignments'&&<details><summary>Local AI assistant</summary><p>Optional Ollama review of saved answers or a selected image. Verify the output yourself. Suggestions do not change the official record.</p>
  <button className="alt" onClick={()=>assist()}>Check saved answers</button>
- {files.filter(f=>f.name.match(/[.](png|jpe?g|webp)$/i)).map(f=><button className="alt" key={f.id} onClick={()=>assist(f.id)}>Read {f.name}</button>)}
- {suggestion&&suggestion.version===t.version&&<p className="fs-note">Draft · revision {suggestion.version} · {suggestion.text}</p>}</details>}
+ {files.filter(f=>f.name.match(/[.](png|jpe?g|webp)$/i)).map(f=><button className="alt" key={f.id} onClick={()=>assist(f.id)}>Identify equipment and read labels · {f.name}</button>)}
+ {suggestion&&suggestion.version===t.version&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}} className="fs-note">Draft · revision {suggestion.version} · {suggestion.text}</p>}</details>}
+ {editing&&<WorkerHelp files={files} memory={memory} task={t} tools={tools}/>}
  {editing&&<Dictation task={t} command={command} insert={(step,text)=>{
   const combined=[draft[step]??t.answers[step],text].filter(Boolean).join(' ')
   if(combined.length>4000)return false
@@ -246,7 +272,7 @@ function Assignment({t,role,submit,page,files,tools,worker,open,drafts,updateDra
  {editing?<form {...attrs}><input type="hidden" name="step" value={i+1}/>
  <label>{i+1}. {s}<textarea name="value" required maxLength="4000" value={draft[i+1]??t.answers[i+1]??''} onChange={e=>change(i+1,e.target.value)}/></label>
  {errors[i]&&t.answers[i+1]&&<small role="alert">{errors[i]} Record genuine discrepancies with EXCEPTION: and a detailed explanation.</small>}
- <button value="save">Save observation</button></form>:<p><b>{s}</b> · {t.answers[i+1]||'Pending'}</p>}</div>)}
+ <button value="save" disabled={!!problem(s,draft[i+1]??t.answers[i+1],t.answers,files)}>Save observation</button></form>:<p><b>{s}</b> · {t.answers[i+1]||'Pending'}</p>}</div>)}
  <section><h4>Evidence · {files.length}</h4>
  {files.map(f=><button className="alt" key={f.id} onClick={()=>tools({action:'download',id:f.id,name:f.name})}>{f.name} · {Math.ceil(f.size/1024)} KB ↓</button>)}
  {capture&&page!=='Reports'&&files.length<10&&<Media attach={(file,done)=>tools({action:'attach',task:t.id,version:t.version,file},done)}/>}
